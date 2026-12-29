@@ -1,0 +1,1564 @@
+{
+ "base_url": "__REDDIT__",
+ "user_context": "The browser session is logged in as MarvelsGrantMan136. Forum and post reads are public. Write actions use the authenticated Postmill form POST contracts declared on the write-only action tables; UI form interaction is a fallback when a contract is absent.",
+ "site_notes": "Postmill is a Reddit-style site. Every score is a net vote score, not separate upvote/downvote counts. A forum's posts come in three listings: posts is newest first (ORDER BY post_id DESC LIMIT n), top_posts highest score first (ORDER BY score DESC LIMIT n), active_posts most recent activity first (ORDER BY active_rank LIMIT n); on posts and top_posts a LIMIT reads only the pages it needs.\nThe site also sorts a forum's posts over all time by Most commented (comment_count high to low, equal counts the higher post_id first) and by Controversial (score low to high, equal scores the lower post_id first); no table reads these two listings, and each holds the same posts as posts.\nSome posts and comments show the author [deleted], one name shared by all of them; its user page answers 404, so user_posts and user_comments cannot read it. Comments by [deleted] stay in their threads (counted in comment_count) with their text or the body [deleted] or [removed].\nAs the site ships, no post has a score below 0; comment scores can be negative.\nAn ampersand in a post title shows as the literal text &amp; (post bodies and comments show a plain &).",
+ "schema": "CREATE TABLE forums (\n    forum_page_url TEXT PRIMARY KEY,\n    name TEXT UNIQUE,\n    title TEXT,\n    subscribers INTEGER,\n    submission_count INTEGER,\n    description TEXT,\n    sidebar TEXT\n);\n\nCREATE TABLE posts (\n    forum_page_url TEXT REFERENCES forums(forum_page_url),\n    post_page_url TEXT PRIMARY KEY,\n    post_id INTEGER,\n    title TEXT,\n    author TEXT,\n    body TEXT,\n    created_at DATETIME,\n    score INTEGER,\n    comment_count INTEGER,\n    external_url TEXT,\n    forum TEXT\n);\n\nCREATE TABLE top_posts (\n    forum_page_url TEXT REFERENCES forums(forum_page_url),\n    post_page_url TEXT PRIMARY KEY,\n    post_id INTEGER,\n    title TEXT,\n    author TEXT,\n    created_at DATETIME,\n    score INTEGER,\n    comment_count INTEGER,\n    external_url TEXT,\n    forum TEXT\n);\n\nCREATE TABLE active_posts (\n    forum_page_url TEXT REFERENCES forums(forum_page_url),\n    active_rank INTEGER,\n    post_page_url TEXT,\n    post_id INTEGER,\n    title TEXT,\n    author TEXT,\n    created_at DATETIME,\n    score INTEGER,\n    comment_count INTEGER,\n    external_url TEXT,\n    forum TEXT\n);\n\nCREATE TABLE post_details (\n    post_page_url TEXT PRIMARY KEY REFERENCES posts(post_page_url),\n    title TEXT,\n    author TEXT,\n    forum TEXT,\n    body TEXT,\n    created_at DATETIME,\n    score INTEGER,\n    comment_count INTEGER\n);\n\nCREATE TABLE comments (\n    post_page_url TEXT REFERENCES posts(post_page_url),\n    comment_page_url TEXT PRIMARY KEY,\n    author TEXT,\n    body TEXT,\n    created_at DATETIME,\n    score INTEGER,\n    depth INTEGER,\n    parent_comment_page_url TEXT\n);\n\nCREATE TABLE user_comments (\n    author TEXT,\n    comment_page_url TEXT PRIMARY KEY,\n    body TEXT,\n    created_at DATETIME,\n    score INTEGER\n);\n\nCREATE TABLE user_posts (\n    author TEXT,\n    post_page_url TEXT PRIMARY KEY,\n    post_id INTEGER,\n    title TEXT,\n    forum TEXT,\n    forum_page_url TEXT,\n    created_at DATETIME,\n    score INTEGER,\n    comment_count INTEGER,\n    external_url TEXT\n);\n\nCREATE TABLE search_results (\n    query TEXT,\n    result_rank INTEGER,\n    kind TEXT,\n    post_page_url TEXT,\n    post_id INTEGER,\n    comment_page_url TEXT,\n    forum TEXT,\n    title TEXT,\n    body TEXT,\n    author TEXT,\n    created_at DATETIME,\n    score INTEGER,\n    comment_count INTEGER,\n    PRIMARY KEY (query, result_rank)\n);\n\nCREATE TABLE post_votes (\n    post_page_url TEXT REFERENCES posts(post_page_url),\n    choice INTEGER CHECK(choice IN (-1, 1))\n);\n\nCREATE TABLE forum_subscriptions (\n    forum_page_url TEXT REFERENCES forums(forum_page_url)\n);\n\nCREATE TABLE post_comments (\n    post_page_url TEXT REFERENCES posts(post_page_url),\n    body TEXT\n);\n\nCREATE TABLE comment_replies (\n    comment_page_url TEXT REFERENCES comments(comment_page_url),\n    body TEXT\n);\n\nCREATE TABLE reddit_user_profile (\n    username TEXT PRIMARY KEY,\n    biography TEXT\n);\n",
+ "tables": {
+  "forums": {
+   "start_url": "__REDDIT__/forums",
+   "columns": [
+    "forum_page_url",
+    "name",
+    "title",
+    "subscribers",
+    "submission_count",
+    "description",
+    "sidebar"
+   ],
+   "notes": {
+    "columns": {
+     "forum_page_url": {
+      "description": "Canonical internal forum URL (for example /f/books); it is the access key for posts. An already supplied forum URL may bind it directly."
+     },
+     "name": {
+      "description": "Forum name/slug such as books or Showerthoughts."
+     },
+     "subscribers": {
+      "description": "subscribers is the forum's subscriber count. Every forum on this site shows 'No subscribers', so it is NULL or 0 for all forums and ranks nothing; submission_count measures how active a forum is."
+     },
+     "submission_count": {
+      "description": "submission_count is the forum's number of submissions; NULL when it has none."
+     },
+     "sidebar": {
+      "description": "sidebar is the forum's sidebar text; NULL when read (listings do not show it). INSERT sets it."
+     }
+    }
+   },
+   "endpoint_read": {
+    "url": {
+     "source": "fixed",
+     "fixed": "/forums"
+    },
+    "pagination": {
+     "path_template": "/forums/by_submissions/{page}",
+     "end_on_status": [
+      404
+     ]
+    },
+    "param_bindings": [],
+    "access_keys": [
+     "forum_page_url"
+    ],
+    "row_selector": "div.border-list > article",
+    "fields": {
+     "forum_page_url": {
+      "selector": "h2 a",
+      "attr": "href"
+     },
+     "name": {
+      "selector": "h2 a b.block"
+     },
+     "title": {
+      "selector": "h2 a b.block"
+     },
+     "subscribers": {
+      "selector": ".subscribe-button__subscriber-count",
+      "transform": "int",
+      "missing_is_null": true
+     },
+     "submission_count": {
+      "selector": "p.fg-muted",
+      "transform": "int",
+      "missing_is_null": true
+     },
+     "description": {
+      "selector": "p.break-text"
+     },
+     "sidebar": {
+      "value": "",
+      "transform": "text"
+     }
+    }
+   },
+   "insert": {
+    "columns": [
+     "name",
+     "title",
+     "description",
+     "sidebar"
+    ],
+    "start_url": "__REDDIT__/create_forum",
+    "goal": "Create the requested forum with its description and sidebar text.",
+    "endpoint_binding": {
+     "method": "POST",
+     "source_url": "__REDDIT__/create_forum",
+     "form_selector": "form:has(input[name='forum[name]'])",
+     "payload": {
+      "forum[name]": "$value:name",
+      "forum[title]": "$value:title",
+      "forum[description]": "$value:description",
+      "forum[sidebar]": "$value:sidebar"
+     },
+     "navigate_after": "last",
+     "verification_hints": {
+      "status_codes": [
+       200,
+       302
+      ]
+     }
+    },
+    "script": {
+     "source": [
+      "import re",
+      "from urllib.parse import urlsplit",
+      "",
+      "",
+      "def _plain(text):",
+      "    # Text as a rendered page shows it: letters and digits only, Markdown marks and spacing dropped.",
+      "    return ' '.join(re.findall(r'[^\\W_]+', str(text or '').casefold()))",
+      "",
+      "",
+      "def _lines(text):",
+      "    # The non-blank lines of user text; a Markdown link renders as its label, so such lines are not compared.",
+      "    return [line for line in str(text or '').splitlines() if line.strip() and '](' not in line]",
+      "",
+      "",
+      "def _error(page):",
+      "    found = page.text('.form-error-list', optional=True)",
+      "    return f': {found}' if found else ''",
+      "",
+      "",
+      "def create_forums(site, rows):",
+      "    # Each row through the create-forum form (/create_forum); Postmill redirects to the new forum's page",
+      "    # (/f/<name>), and its edit page (/f/<name>/edit) shows the saved description and sidebar.",
+      "    for row in rows:",
+      "        name = str(row.get('name') or '').strip()",
+      "        site.check(name, 'a forum needs a name')",
+      "        page = site.get('/create_forum')",
+      "        form = page.form(\"form[name='forum']\")",
+      "        form['forum[name]'] = name",
+      "        form['forum[title]'] = str(row.get('title') or name)",
+      "        form['forum[description]'] = str(row.get('description') or '')",
+      "        form['forum[sidebar]'] = str(row.get('sidebar') or '')",
+      "        shown = site.post(form.action, rows=row, form=form)",
+      "        site.check(urlsplit(shown.url).path.rstrip('/').casefold() == f'/f/{name}'.casefold(),",
+      "                   'the forum was not created' + _error(shown))",
+      "        edit = site.get(urlsplit(shown.url).path.rstrip('/') + '/edit')",
+      "        for field, column in (('#forum_description', 'description'), ('#forum_sidebar', 'sidebar')):",
+      "            site.check(_plain(edit.text(field, optional=True)) == _plain(row.get(column)),",
+      "                       f'the forum does not show the saved {column}')",
+      "        site.confirm(row, landing_url=shown.url)"
+     ]
+    }
+   },
+   "logical": {
+    "description": "Forum directory; each forum has its own post collection."
+   },
+   "entry_keys": [],
+   "navigation_keys": [
+    "forum_page_url"
+   ]
+  },
+  "posts": {
+   "start_url": "{forum_page_url}",
+   "columns": [
+    "forum_page_url",
+    "post_page_url",
+    "post_id",
+    "title",
+    "author",
+    "body",
+    "created_at",
+    "score",
+    "comment_count",
+    "external_url",
+    "forum"
+   ],
+   "notes": {
+    "columns": {
+     "forum_page_url": {
+      "description": "forum_page_url is the forum's absolute URL, __REDDIT__/f/<name> (the same value as forums.forum_page_url), and the table's access key."
+     },
+     "post_page_url": {
+      "description": "Internal thread URL from the comments link in a submission row; use it to enter post_details or comments."
+     },
+     "title": {
+      "description": "Submission title exactly as displayed."
+     },
+     "author": {
+      "description": "Submitting user's visible username."
+     },
+     "body": {
+      "description": "body is NULL when read: forum listings show no post text. It is set only when inserting a post; read a post's text from post_details.body."
+     },
+     "created_at": {
+      "description": "created_at is the post's submission time in UTC (ISO 8601 with +00:00), from the time element's datetime attribute; the page text shows that moment in the viewer's time zone (US Eastern for the logged-in account), so its date can differ from the UTC date. Imported posts' times do not follow the site's posting order, so the newest post is the highest post_id, not the latest created_at."
+     },
+     "score": {
+      "description": "Net vote score shown beside the submission."
+     },
+     "comment_count": {
+      "description": "Number of comments shown in the thread link. It counts every comment in the thread, nested replies and deleted or removed comments included: the same number as the post's rows in comments."
+     },
+     "external_url": {
+      "description": "The link the post's title points to: a link post's outbound URL, an image post's /submission_images/{hash}.jpg file, and a text post's own page path (/f/{forum}/{id}/{slug}); it is not the internal thread access key."
+     },
+     "forum": {
+      "description": "forum is the forum's name as shown on a post. On INSERT it must be an existing forums.name, spelled as the site lists it: a name that is not a forum is rejected. Take it from forums (match the task's forum words against forums.name) rather than copying the task's wording as a literal. Forum names may use another form of the task's word (plural or singular, a noun or its -ing form, words run together): when no name equals the words, match with semantic_like(name, '<the task's forum words>') instead of LIKE on one spelling."
+     },
+     "post_id": {
+      "description": "post_id is the post's number on the site (in its URL). The site's newest post is the one with the highest post_id: 'New' lists posts by post_id, highest first."
+     }
+    }
+   },
+   "endpoint_read": {
+    "url": {
+     "source": "access_key",
+     "key": "forum_page_url",
+     "suffix": "/new"
+    },
+    "natural_order": {
+     "column": "post_id",
+     "direction": "desc"
+    },
+    "pagination": {
+     "next_link": {
+      "selector": "a",
+      "text": "More"
+     }
+    },
+    "param_bindings": [],
+    "access_keys": [
+     "forum_page_url"
+    ],
+    "row_selector": "article.submission",
+    "fields": {
+     "post_page_url": {
+      "selector": ".submission__nav a",
+      "attr": "href"
+     },
+     "post_id": {
+      "selector": "form.vote",
+      "attr": "data-vote-id-value",
+      "transform": "int"
+     },
+     "title": {
+      "selector": ".submission__title"
+     },
+     "author": {
+      "selector": ".submission__submitter"
+     },
+     "body": {
+      "selector": ".submission__body",
+      "missing_is_null": true
+     },
+     "created_at": {
+      "selector": ".submission__timestamp",
+      "attr": "datetime"
+     },
+     "score": {
+      "selector": ".vote__net-score",
+      "transform": "int"
+     },
+     "comment_count": {
+      "selector": ".js-display-new-comments",
+      "attr": "data-comment-count",
+      "transform": "int"
+     },
+     "external_url": {
+      "selector": ".submission__link",
+      "attr": "href"
+     },
+     "forum": {
+      "selector": ".submission__forum"
+     }
+    }
+   },
+   "insert": {
+    "columns": [
+     "forum",
+     "title",
+     "body",
+     "external_url"
+    ],
+    "start_url": "__REDDIT__/submit/{forum}",
+    "goal": "Create the requested submission in the selected forum. Postmill can answer the POST with 500 although it saved the submission (a URL submission linking one of this site's own /submission_images/ files does): look for the new post at the top of /f/<forum> (the default Hot order); /new orders by post id, and posts created after a site reset get low ids, so they are not at the top there. Record the new post's own thread page /f/<forum>/<id>/<slug> as landing_url; a search or listing page is not the post.",
+    "endpoint_binding": {
+     "method": "POST",
+     "source_url": "/submit/{forum}",
+     "form_selector": "form[name='submission']",
+     "payload": {
+      "submission[mediaType]": "url",
+      "submission[title]": "$value:title",
+      "submission[body]": "$value:body",
+      "submission[url]": "$value:external_url",
+      "submission[userFlag]": "none"
+     },
+     "payload_selectors": [
+      {
+       "selector": "select[name='submission[forum]']",
+       "value": "$value:forum",
+       "transform": "option_value"
+      }
+     ],
+     "navigate_after": "last",
+     "verification_hints": {
+      "status_codes": [
+       302
+      ]
+     }
+    },
+    "script": {
+     "source": [
+      "import re",
+      "from urllib.parse import urlsplit",
+      "",
+      "POST_PATH = re.compile(r'^/f/([^/]+)/(\\d+)(?:/|$)')",
+      "",
+      "",
+      "def _plain(text):",
+      "    # Text as a rendered page shows it: letters and digits only, Markdown marks and spacing dropped.",
+      "    return ' '.join(re.findall(r'[^\\W_]+', str(text or '').casefold()))",
+      "",
+      "",
+      "def _lines(text):",
+      "    # The non-blank lines of user text; a Markdown link renders as its label, so such lines are not compared.",
+      "    return [line for line in str(text or '').splitlines() if line.strip() and '](' not in line]",
+      "",
+      "",
+      "def _error(page):",
+      "    found = page.text('.form-error-list', optional=True)",
+      "    return f': {found}' if found else ''",
+      "",
+      "",
+      "def _find_saved_post(site, account_url, forum, title):",
+      "    # The account's page lists its newest submissions first.",
+      "    listing = site.get(account_url)",
+      "    for article in listing.soup.select('article.submission'):",
+      "        link = article.select_one(\".submission__nav a[href^='/f/']\")",
+      "        head = article.select_one('.submission__title')",
+      "        found = POST_PATH.match(urlsplit(link.get('href')).path) if link else None",
+      "        if found and found.group(1).casefold() == forum.casefold() and head and _plain(head.get_text(' ')) == _plain(title):",
+      "            return site.url(link.get('href'))",
+      "    return None",
+      "",
+      "",
+      "def create_posts(site, rows):",
+      "    # Each row through the submit form (/submit), its forum chosen by name as the site spells it. Postmill",
+      "    # redirects to the new post's page; a URL post may answer 500 although the post was saved, so the post is",
+      "    # then found among the account's newest submissions. The post's own page confirms the write.",
+      "    for row in rows:",
+      "        title = str(row.get('title') or '').strip()",
+      "        site.check(title, 'a post needs a title')",
+      "        wanted = str(row.get('forum') or '').strip()",
+      "        named = re.search(r'/f/([^/?#]+)', wanted)",
+      "        wanted = (named.group(1) if named else wanted).casefold()",
+      "        page = site.get('/submit')",
+      "        form = page.form(\"form[name='submission']\")",
+      "        forums = {option.get_text(strip=True).casefold(): (option.get('value'), option.get_text(strip=True))",
+      "                  for option in page.soup.select(\"select[name='submission[forum]'] option\") if option.get('value')}",
+      "        site.check(wanted in forums, f\"no forum is named {row.get('forum')!r}\")",
+      "        forum_id, forum = forums[wanted]",
+      "        url = str(row.get('external_url') or '').strip()",
+      "        url = site.url(url) if url.startswith('/') else url",
+      "        form['submission[mediaType]'] = 'url'",
+      "        form['submission[url]'] = url",
+      "        form['submission[title]'] = title",
+      "        form['submission[body]'] = str(row.get('body') or '')",
+      "        form['submission[forum]'] = forum_id",
+      "        try:",
+      "            shown = site.post(form.action, rows=row, form=form)",
+      "        except ScriptFailed as exc:",
+      "            site.check(': HTTP 5' in str(exc), str(exc))",
+      "            shown = None",
+      "        if shown is not None:",
+      "            site.check(POST_PATH.match(urlsplit(shown.url).path),",
+      "                       'the submit form answered without a new post' + _error(shown))",
+      "            post_url, post = shown.url, shown",
+      "        else:",
+      "            post_url = _find_saved_post(site, page.attr(\"a.menu-item[href^='/user/']\", 'href'), forum, title)",
+      "            site.check(post_url, \"the post is not among the account's newest submissions after the 500\")",
+      "            post = site.get(post_url)",
+      "        site.check(_plain(post.text('.submission__title')) == _plain(title), 'the post page does not show the title')",
+      "        body = _plain(post.text('.submission__body', optional=True))",
+      "        site.check(all(_plain(line) in body for line in _lines(row.get('body'))), 'the post page does not show the body')",
+      "        if url:",
+      "            shown_url = post.attr('a.submission__link', 'href', optional=True) or ''",
+      "            site.check(shown_url.split('://')[-1].rstrip('/') == url.split('://')[-1].rstrip('/'),",
+      "                       'the post page does not link the URL')",
+      "        site.confirm(row, landing_url=post_url)"
+     ]
+    }
+   },
+   "logical": {
+    "description": "Posts belonging to the forum identified by forum_page_url.",
+    "efficiency_notes": [
+     "A URL submission (external_url) shows only the link's domain on the post, so the linked page's address is not in the post's text.",
+     "To find the forum devoted to a subject, read forums (name, title, description). Forum names are the only topic signal (description repeats the name). semantic_like(name, ...) finds candidates but does not rank them."
+    ]
+   },
+   "entry_keys": [
+    "forum_page_url"
+   ],
+   "navigation_keys": [
+    "post_page_url"
+   ]
+  },
+  "top_posts": {
+   "start_url": "{forum_page_url}",
+   "columns": [
+    "forum_page_url",
+    "post_page_url",
+    "post_id",
+    "title",
+    "author",
+    "created_at",
+    "score",
+    "comment_count",
+    "external_url",
+    "forum"
+   ],
+   "notes": {
+    "table": "Highest net score first, equal scores the higher post_id first; the same posts as posts. Columns described elsewhere: post_page_url, title, author, created_at, score, comment_count, external_url, post_id as in posts. For the posts the site ships with, Hot, the default order of a forum page (/f/{name}, also /f/{name}/hot), is exactly the top_posts order: each post's hot ranking equals its net score.",
+    "columns": {
+     "forum_page_url": {
+      "description": "forum_page_url is the forum's absolute URL, __REDDIT__/f/<name> (the same value as forums.forum_page_url), and the table's access key; __REDDIT__/all is the whole site, every forum's posts in one listing."
+     },
+     "forum": {
+      "description": "Forum label shown on an expanded post page."
+     }
+    }
+   },
+   "endpoint_read": {
+    "url": {
+     "source": "access_key",
+     "key": "forum_page_url",
+     "suffix": "top?t=all"
+    },
+    "natural_order": {
+     "column": "score",
+     "direction": "desc"
+    },
+    "pagination": {
+     "next_link": {
+      "selector": "a",
+      "text": "More"
+     }
+    },
+    "param_bindings": [],
+    "access_keys": [
+     "forum_page_url"
+    ],
+    "row_selector": "article.submission",
+    "fields": {
+     "post_page_url": {
+      "selector": ".submission__nav a",
+      "attr": "href"
+     },
+     "post_id": {
+      "selector": "form.vote",
+      "attr": "data-vote-id-value",
+      "transform": "int"
+     },
+     "title": {
+      "selector": ".submission__title"
+     },
+     "author": {
+      "selector": ".submission__submitter"
+     },
+     "created_at": {
+      "selector": ".submission__timestamp",
+      "attr": "datetime"
+     },
+     "score": {
+      "selector": ".vote__net-score",
+      "transform": "int"
+     },
+     "comment_count": {
+      "selector": ".js-display-new-comments",
+      "attr": "data-comment-count",
+      "transform": "int"
+     },
+     "external_url": {
+      "selector": ".submission__link",
+      "attr": "href"
+     },
+     "forum": {
+      "selector": ".submission__forum"
+     }
+    }
+   },
+   "logical": {
+    "description": "Posts of the forum identified by forum_page_url, in Top (all time) order.",
+    "efficiency_notes": [
+     "A forum's top or highest-scored posts are top_posts.",
+     "Forum names are often ordinary words. For the top posts of the whole site bind forum_page_url = '__REDDIT__/all'; never read every forum's listing to rank posts across forums."
+    ]
+   },
+   "entry_keys": [
+    "forum_page_url"
+   ],
+   "navigation_keys": [
+    "post_page_url"
+   ]
+  },
+  "active_posts": {
+   "start_url": "{forum_page_url}/active",
+   "columns": [
+    "forum_page_url",
+    "active_rank",
+    "post_page_url",
+    "post_id",
+    "title",
+    "author",
+    "created_at",
+    "score",
+    "comment_count",
+    "external_url",
+    "forum"
+   ],
+   "notes": {
+    "table": "A post's activity is its latest comment, or the post itself when it has none. Holds the listing's first 100 posts; the same posts as posts. Columns described elsewhere: forum_page_url, forum as in top_posts; post_page_url, title, author, created_at, score, comment_count, external_url, post_id as in posts.",
+    "columns": {
+     "active_rank": {
+      "description": "active_rank is the post's position in the Active listing, from 1: rank 1 is the forum's most active post."
+     }
+    }
+   },
+   "endpoint_read": {
+    "access_keys": [
+     "forum_page_url"
+    ],
+    "script": {
+     "source": [
+      "import re",
+      "from urllib.parse import urlsplit",
+      "",
+      "PAGES = 4",
+      "POST_PATH = re.compile(r'^/f/([^/]+)/(\\d+)(?:/|$)')",
+      "",
+      "",
+      "def read_active_posts(site, keys):",
+      "    # The first PAGES pages of each forum's Active listing (/f/<forum>/active, 25 posts a page), in its order,",
+      "    # each row parsed with the forum listing's own binding (top_posts) and numbered from 1.",
+      "    rows = []",
+      "    for forum in dict.fromkeys(str(key['forum_page_url']).rstrip('/') for key in keys if key.get('forum_page_url')):",
+      "        forum = site.url(forum)",
+      "        site.check(re.search(r'/(f/[^/?#]+|all)$', forum), f'{forum!r} is not a forum URL')",
+      "        url, seen = forum + '/active', set()",
+      "        for _ in range(PAGES):",
+      "            page = site.get(url)",
+      "            for row in site.rows(page, 'top_posts'):",
+      "                post_url = site.url(row['post_page_url'])",
+      "                if post_url in seen:",
+      "                    continue",
+      "                seen.add(post_url)",
+      "                post = POST_PATH.match(urlsplit(post_url).path)",
+      "                rows.append({**row, 'forum_page_url': forum, 'active_rank': len(seen), 'post_page_url': post_url,",
+      "                             'post_id': int(post.group(2)) if post else row.get('post_id'),",
+      "                             'forum': row.get('forum') or (post.group(1) if post else None)})",
+      "            more = [a.get('href') for a in page.soup.select('a[href]') if a.get_text(strip=True) == 'More']",
+      "            if not more:",
+      "                break",
+      "            url = more[0]",
+      "    return rows"
+     ]
+    }
+   },
+   "logical": {
+    "description": "Posts of the forum identified by forum_page_url, in Active order (most recent activity first).",
+    "efficiency_notes": [
+     "A forum's most active posts are active_posts; bind forum_page_url to the forum's URL."
+    ]
+   },
+   "entry_keys": [
+    "forum_page_url"
+   ],
+   "navigation_keys": [
+    "post_page_url"
+   ],
+   "row_identity": [
+    "forum_page_url",
+    "post_page_url"
+   ]
+  },
+  "post_details": {
+   "start_url": "{post_page_url}",
+   "columns": [
+    "post_page_url",
+    "title",
+    "author",
+    "forum",
+    "body",
+    "created_at",
+    "score",
+    "comment_count"
+   ],
+   "notes": {
+    "columns": {
+     "post_page_url": {
+      "description": "Concrete internal thread URL; an already supplied current thread URL may bind it directly, otherwise obtain it from posts."
+     },
+     "body": {
+      "description": "body is the post's text as shown; NULL for a post without text. UPDATE post_details SET body changes the text through the post's Edit form. A post's subject (the product or event it is about) is often named only in its title while the body says 'it' or 'this': judge what a post is about or mentions on its title and body together, for example satisfy(title || ' ' || COALESCE(body, ''), ...), when the task already reads post_details for a bounded set of posts (each post is its own page). Do not read post_details for a whole forum's listing just to get bodies; a listing's titles are judged on their own."
+     },
+     "comment_count": {
+      "description": "The post's comment count as its comments link shows it ('No comments' is 0, else '1 comment' or 'N comments'); the thread page also holds it as a number (data-comment-count) that equals how many comments the page lists, nested replies included."
+     }
+    }
+   },
+   "endpoint_read": {
+    "url": {
+     "source": "access_key",
+     "key": "post_page_url"
+    },
+    "param_bindings": [],
+    "access_keys": [
+     "post_page_url"
+    ],
+    "row_selector": "article.submission",
+    "fields": {
+     "title": {
+      "selector": ".submission__title"
+     },
+     "author": {
+      "selector": ".submission__submitter"
+     },
+     "forum": {
+      "selector": ".submission__forum"
+     },
+     "body": {
+      "selector": ".submission__body",
+      "missing_is_null": true
+     },
+     "created_at": {
+      "selector": ".submission__timestamp",
+      "attr": "datetime"
+     },
+     "score": {
+      "selector": ".vote__net-score",
+      "transform": "int"
+     },
+     "comment_count": {
+      "selector": ".js-update-comment-count",
+      "attr": "data-comment-count",
+      "transform": "int",
+      "page_wide": true
+     }
+    }
+   },
+   "logical": {
+    "description": "Full content of the post identified by post_page_url.",
+    "efficiency_notes": [
+     "To add a line to a post's text, SET body = CONCAT_WS(chr(10) || chr(10), body, 'the line') (body is NULL for a post without text); find the user's own posts in user_posts."
+    ]
+   },
+   "entry_keys": [
+    "post_page_url"
+   ],
+   "navigation_keys": [],
+   "update": {
+    "columns": [
+     "title",
+     "body"
+    ],
+    "start_url": "{post_page_url}",
+    "goal": "Open the post's Edit link (/f/<forum>/<id>/-/edit), replace the title and/or body with the requested values, and click Save.",
+    "script": {
+     "source": [
+      "import re",
+      "",
+      "",
+      "def edit_posts(site, rows):",
+      "    # Save each row's title and body through its post's Edit form (/f/<forum>/<id>/-/edit).",
+      "    for row in rows:",
+      "        match = re.match(r'(https?://[^/]+/f/[^/]+/\\d+)', site.url(row['post_page_url']))",
+      "        site.check(match, 'post_page_url is not a post thread URL')",
+      "        page = site.get(match.group(1) + '/-/edit')",
+      "        form = page.form(\"form[name='submission']\")",
+      "        if 'body' in row.new:",
+      "            form['submission[body]'] = row['body'] or ''",
+      "        if 'title' in row.new:",
+      "            form['submission[title]'] = row['title'] or ''",
+      "        site.post(form.action, rows=row, form=form)",
+      "        shown = site.get(row['post_page_url'])",
+      "        if row.get('body'):",
+      "            body = shown.text('.submission__body', optional=True) or ''",
+      "            site.check(all(normalize_text(line) in body for line in str(row['body']).splitlines() if line.strip()),",
+      "                       'the post page does not show the saved body')",
+      "        site.confirm(row, landing_url=row['post_page_url'])"
+     ]
+    }
+   }
+  },
+  "comments": {
+   "start_url": "{post_page_url}",
+   "columns": [
+    "post_page_url",
+    "comment_page_url",
+    "author",
+    "body",
+    "created_at",
+    "score",
+    "depth",
+    "parent_comment_page_url"
+   ],
+   "notes": {
+    "table": "Rows are all of the post's comments, nested replies included.",
+    "columns": {
+     "post_page_url": {
+      "description": "Thread URL used to enter the comment context and injected for every comment row."
+     },
+     "comment_page_url": {
+      "description": "Permalink of the comment, /f/{forum}/{post_id}/-/comment/{comment_id}."
+     },
+     "score": {
+      "description": "Net comment vote score."
+     },
+     "depth": {
+      "description": "depth is the comment's nesting level on the thread page (the comment's data-level attribute; the page indents each level under the one above): 1 for a comment on the post itself, 2 for a reply to a level-1 comment, and so on."
+     },
+     "parent_comment_page_url": {
+      "description": "parent_comment_page_url is the permalink of the comment this one replies to, from the comment's own Parent link, the same form as comment_page_url; NULL for a level-1 comment, which has no Parent link. A reply's depth is its parent's depth + 1."
+     }
+    }
+   },
+   "endpoint_read": {
+    "url": {
+     "source": "access_key",
+     "key": "post_page_url"
+    },
+    "param_bindings": [],
+    "access_keys": [
+     "post_page_url"
+    ],
+    "row_selector": "article.comment",
+    "fields": {
+     "comment_page_url": {
+      "selector": ".comment__permalink",
+      "attr": "href"
+     },
+     "author": {
+      "selector": ".comment__info a strong"
+     },
+     "body": {
+      "selector": ".comment__body"
+     },
+     "created_at": {
+      "selector": ".comment__header time",
+      "attr": "datetime"
+     },
+     "score": {
+      "selector": ".vote__net-score",
+      "transform": "int"
+     },
+     "depth": {
+      "attr": "data-level",
+      "transform": "int"
+     },
+     "parent_comment_page_url": {
+      "selector": ":scope > .comment__row .comment__parent-link",
+      "attr": "href",
+      "missing_is_null": true
+     }
+    }
+   },
+   "logical": {
+    "description": "Comments belonging to the post identified by post_page_url.",
+    "efficiency_notes": [
+     "For comments on the latest post, bind post_page_url to that one post's URL rather than enumerating every forum or post."
+    ]
+   },
+   "entry_keys": [
+    "post_page_url"
+   ],
+   "navigation_keys": [
+    "comment_page_url"
+   ]
+  },
+  "user_comments": {
+   "start_url": "/user/{author}/comments",
+   "columns": [
+    "author",
+    "comment_page_url",
+    "body",
+    "created_at",
+    "score"
+   ],
+   "notes": {
+    "table": "Comments on a specific post live on comments.",
+    "columns": {
+     "author": {
+      "description": "Username whose comment history is shown; the access key, matched with = or IN against posts.author or comments.author."
+     },
+     "comment_page_url": {
+      "description": "Permalink of the comment inside its thread. It ends in /f/{forum}/{post_id}/-/comment/{comment_id}, so it names the forum and the post the comment is on."
+     },
+     "created_at": {
+      "description": "Comment time in UTC (ISO 8601 with +00:00), from the time element's datetime attribute; the visible text shows it in the viewer's time zone."
+     },
+     "score": {
+      "description": "Net comment vote score."
+     }
+    }
+   },
+   "endpoint_read": {
+    "url": {
+     "source": "access_key",
+     "key": "author"
+    },
+    "key_resolution": {
+     "author": {
+      "template": "/user/{value}/comments"
+     }
+    },
+    "pagination": {
+     "next_link": {
+      "selector": "a",
+      "text": "More"
+     }
+    },
+    "param_bindings": [],
+    "access_keys": [
+     "author"
+    ],
+    "row_selector": "article.comment",
+    "fields": {
+     "author": {
+      "selector": ".comment__info a strong"
+     },
+     "comment_page_url": {
+      "selector": ".comment__permalink",
+      "attr": "href"
+     },
+     "body": {
+      "selector": ".comment__body"
+     },
+     "created_at": {
+      "selector": ".comment__header time",
+      "attr": "datetime"
+     },
+     "score": {
+      "selector": ".vote__net-score",
+      "transform": "int"
+     }
+    }
+   },
+   "logical": {
+    "description": "Comments authored by the specified user."
+   },
+   "entry_keys": [
+    "author"
+   ],
+   "navigation_keys": [
+    "comment_page_url"
+   ]
+  },
+  "user_posts": {
+   "start_url": "/user/{author}/submissions",
+   "columns": [
+    "author",
+    "post_page_url",
+    "post_id",
+    "title",
+    "forum",
+    "forum_page_url",
+    "created_at",
+    "score",
+    "comment_count",
+    "external_url"
+   ],
+   "notes": {
+    "columns": {
+     "author": {
+      "description": "author is the username whose submissions are listed, the access key; the logged-in user is in the user context."
+     },
+     "post_page_url": {
+      "description": "post_page_url is the post's thread URL, the access key of post_details and comments."
+     },
+     "title": {
+      "description": "title is the submission title as displayed."
+     },
+     "forum": {
+      "description": "forum is the forum's name, for example 'books'."
+     },
+     "forum_page_url": {
+      "description": "forum_page_url is the forum's URL, the same value as forums.forum_page_url."
+     },
+     "score": {
+      "description": "score is the post's net vote score."
+     },
+     "comment_count": {
+      "description": "comment_count is the number of comments."
+     },
+     "external_url": {
+      "description": "external_url is the link of a link submission."
+     }
+    },
+    "table": "Columns described elsewhere: post_id, created_at as in posts."
+   },
+   "endpoint_read": {
+    "url": {
+     "source": "access_key",
+     "key": "author"
+    },
+    "key_resolution": {
+     "author": {
+      "template": "/user/{value}/submissions"
+     }
+    },
+    "natural_order": {
+     "column": "post_id",
+     "direction": "desc"
+    },
+    "pagination": {
+     "next_link": {
+      "selector": "a",
+      "text": "More"
+     }
+    },
+    "param_bindings": [],
+    "access_keys": [
+     "author"
+    ],
+    "row_selector": "article.submission",
+    "fields": {
+     "author": {
+      "selector": ".submission__submitter"
+     },
+     "post_page_url": {
+      "selector": ".submission__nav a",
+      "attr": "href"
+     },
+     "post_id": {
+      "selector": "form.vote",
+      "attr": "data-vote-id-value",
+      "transform": "int"
+     },
+     "title": {
+      "selector": ".submission__title"
+     },
+     "forum": {
+      "selector": ".submission__forum"
+     },
+     "forum_page_url": {
+      "selector": ".submission__forum",
+      "attr": "href"
+     },
+     "created_at": {
+      "selector": ".submission__timestamp",
+      "attr": "datetime"
+     },
+     "score": {
+      "selector": ".vote__net-score",
+      "transform": "int"
+     },
+     "comment_count": {
+      "selector": ".js-display-new-comments",
+      "attr": "data-comment-count",
+      "transform": "int"
+     },
+     "external_url": {
+      "selector": ".submission__link",
+      "attr": "href"
+     }
+    }
+   },
+   "logical": {
+    "description": "Posts written by the specified user, across forums, newest first.",
+    "efficiency_notes": [
+     "For the user's own posts or another user's posts, read user_posts by author instead of scanning forums; filter forum or title locally.",
+     "To find a post about X, match X in title (title ILIKE '%X%' on a distinctive word, or semantic_like(title, 'X'))."
+    ]
+   },
+   "entry_keys": [
+    "author"
+   ],
+   "navigation_keys": [
+    "post_page_url"
+   ]
+  },
+  "search_results": {
+   "start_url": "__REDDIT__/search",
+   "columns": [
+    "query",
+    "result_rank",
+    "kind",
+    "post_page_url",
+    "post_id",
+    "comment_page_url",
+    "forum",
+    "title",
+    "body",
+    "author",
+    "created_at",
+    "score",
+    "comment_count"
+   ],
+   "notes": {
+    "table": "One row per result of the site's search page for query (/search?q=<query>; the search box on every page opens it), numbered in the page's order. A result is a submission or a comment. The page lists at most 50 results, all on one page: it has no More link, a page parameter shows the same results, and its heading reads 'N results for <query>'. When more submissions and comments match, a 50-result page leaves some out, including posts whose titles contain the searched word. The page lists results neither by score nor by date. Matching ignores letter case and covers post titles, post bodies and comment bodies; the page highlights the matched words.",
+    "columns": {
+     "query": {
+      "description": "query is the search text, the table's access key (the page's q parameter); every row of a search repeats it."
+     },
+     "result_rank": {
+      "description": "result_rank is the result's position on the search page, from 1."
+     },
+     "kind": {
+      "description": "kind is 'submission' or 'comment'."
+     },
+     "post_page_url": {
+      "description": "post_page_url is the thread URL of the result's post: for a submission its comments link, /f/{forum}/{post_id}/{slug}, the same value as posts.post_page_url; for a comment the post link of its 'Reply to' line, /f/{forum}/{post_id}, without the slug. Both open the thread page, the access key of post_details and comments."
+     },
+     "post_id": {
+      "description": "post_id is the post's number on the site (in post_page_url), the same value as posts.post_id."
+     },
+     "comment_page_url": {
+      "description": "comment_page_url is a comment result's permalink, /f/{forum}/{post_id}/-/comment/{comment_id}, the same value as comments.comment_page_url; NULL for a submission."
+     },
+     "forum": {
+      "description": "forum names the forum that holds the result's post."
+     },
+     "title": {
+      "description": "title is a submission's title as the search page shows it; for a comment, its post's title, from its 'Reply to' line. The page shows two adjacent highlighted words with no space between them, so title can differ from the post's own title, which is post_details.title (read by post_page_url)."
+     },
+     "body": {
+      "description": "body is the search page's excerpt of the post's or comment's text around the matched words: it can start and end mid-sentence and joins passages with ' ... '. NULL for a post without text. The full text is post_details.body or comments.body."
+     },
+     "author": {
+      "description": "author is the submitter's or the commenter's username."
+     },
+     "created_at": {
+      "description": "created_at is the post's or comment's time in UTC (ISO 8601 with +00:00), from the time element's datetime attribute."
+     },
+     "score": {
+      "description": "score is the result's net vote score: the post's for a submission, the comment's own for a comment."
+     },
+     "comment_count": {
+      "description": "comment_count is a submission's number of comments from its comments link ('No comments' is 0); NULL for a comment."
+     }
+    }
+   },
+   "endpoint_read": {
+    "access_keys": [
+     "query"
+    ],
+    "script": {
+     "source": [
+      "import re",
+      "from urllib.parse import urlsplit",
+      "",
+      "POST_PATH = re.compile(r'^/f/([^/]+)/(\\d+)(?:/|$)')",
+      "BLOCKS = 'p, li, br, blockquote, pre, h1, h2, h3, h4, h5, h6, tr'",
+      "",
+      "",
+      "def _shown(node):",
+      "    # The element's text as the page shows it: a highlighted word (<mark>) joins its neighbours with no added",
+      "    # space, while paragraphs and line breaks separate words; spacing collapsed.",
+      "    if node is None:",
+      "        return None",
+      "    for block in node.select(BLOCKS):",
+      "        block.insert_after(' ')",
+      "    return ' '.join(node.get_text('').split()) or None",
+      "",
+      "",
+      "def _int(text):",
+      "    # A displayed count or score ('1,234', '−6' with U+2212 minus); 'No comments' has no number.",
+      "    found = re.search(r'[-+]?\\d[\\d,]*', str(text or '').replace('\\u2212', '-'))",
+      "    return int(found.group(0).replace(',', '')) if found else None",
+      "",
+      "",
+      "def _post(site, href):",
+      "    # (absolute thread URL, forum name, post id) from a /f/{forum}/{post_id}[/{slug}] link.",
+      "    found = POST_PATH.match(urlsplit(href or '').path)",
+      "    return (site.url(href), found.group(1), int(found.group(2))) if found else (None, None, None)",
+      "",
+      "",
+      "def read_search_results(site, keys):",
+      "    # The site's search page for each query (/search?q=<query>, the value URL-encoded): one page that lists the",
+      "    # results as article.submission and article.comment in one sequence, numbered from 1 in that order.",
+      "    rows = []",
+      "    for query in dict.fromkeys(str(key['query']) for key in keys if key.get('query') is not None):",
+      "        page = site.get('/search', params={'q': query})",
+      "        site.check(page.soup.select_one(\"main form[action='/search'] input[name='q']\") is not None,",
+      "                   f'{urlsplit(page.url).path} is not the search page')",
+      "        results = page.soup.select('main > article.submission, main > article.comment')",
+      "        for rank, article in enumerate(results, 1):",
+      "            row = {'query': query, 'result_rank': rank,",
+      "                   'score': _int(article.select_one('.vote__net-score').get_text('') if article.select_one('.vote__net-score') else None)}",
+      "            if 'submission' in (article.get('class') or []):",
+      "                link = article.select_one('.submission__nav a[href]')",
+      "                url, forum, post_id = _post(site, link.get('href') if link else None)",
+      "                stamp = article.select_one('.submission__timestamp')",
+      "                row.update(kind='submission', post_page_url=url, post_id=post_id, comment_page_url=None,",
+      "                           forum=_shown(article.select_one('.submission__forum')) or forum,",
+      "                           title=_shown(article.select_one('.submission__title')),",
+      "                           body=_shown(article.select_one('.submission__body')),",
+      "                           author=_shown(article.select_one('.submission__submitter')),",
+      "                           created_at=stamp.get('datetime') if stamp else None,",
+      "                           comment_count=(_int(link.get_text('')) or 0) if link else None)",
+      "            else:",
+      "                link = article.select_one(\".comment__context a[href^='/f/']\")",
+      "                url, forum, post_id = _post(site, link.get('href') if link else None)",
+      "                permalink = article.select_one('.comment__permalink[href]')",
+      "                stamp = article.select_one('.comment__header time')",
+      "                author = article.select_one('.comment__info a strong') or article.select_one('.comment__info strong')",
+      "                row.update(kind='comment', post_page_url=url, post_id=post_id,",
+      "                           comment_page_url=site.url(permalink.get('href')) if permalink else None,",
+      "                           forum=forum, title=_shown(link), body=_shown(article.select_one('.comment__body')),",
+      "                           author=_shown(author), created_at=stamp.get('datetime') if stamp else None,",
+      "                           comment_count=None)",
+      "            rows.append(row)",
+      "    return rows"
+     ]
+    }
+   },
+   "logical": {
+    "description": "Submissions and comments the site's search page lists for a search text.",
+    "efficiency_notes": [
+     "Bind query with = or IN; each query is one page request."
+    ]
+   },
+   "row_identity": [
+    "query",
+    "result_rank"
+   ],
+   "entry_keys": [
+    "query"
+   ],
+   "navigation_keys": [
+    "post_page_url",
+    "comment_page_url"
+   ]
+  },
+  "post_votes": {
+   "start_url": "{post_page_url}",
+   "columns": [
+    "post_page_url",
+    "choice"
+   ],
+   "notes": {
+    "table": "Write-only action relation.",
+    "columns": {
+     "post_page_url": {
+      "description": "Target submission URL."
+     },
+     "choice": {
+      "description": "Vote choice: 1 for upvote or -1 for downvote."
+     }
+    }
+   },
+   "insert": {
+    "columns": [
+     "post_page_url",
+     "choice"
+    ],
+    "start_url": "{post_page_url}",
+    "goal": "Submit the requested vote choice on the target submission.",
+    "endpoint_binding": {
+     "method": "POST",
+     "source_url": "{post_page_url}",
+     "form_selector": "form[action^='/sv/']",
+     "payload": {
+      "choice": "$value:choice"
+     },
+     "landing_url": "{post_page_url}",
+     "navigate_after": "last",
+     "verification_hints": {
+      "status_codes": [
+       200,
+       302
+      ],
+      "read_after_write": {
+       "url": "{post_page_url}",
+       "select_value": "choice",
+       "body_contains_by": {
+        "1": [
+         "vote--user-upvoted"
+        ],
+        "-1": [
+         "vote--user-downvoted"
+        ]
+       }
+      }
+     }
+    },
+    "script": {
+     "source": [
+      "STATE = {1: 'vote--user-upvoted', -1: 'vote--user-downvoted'}",
+      "",
+      "",
+      "def cast_votes(site, rows):",
+      "    # Each row's vote through its post's own vote form (/sv/<id>); the post page then shows it.",
+      "    for row in rows:",
+      "        choice = int(row['choice'])",
+      "        site.check(choice in STATE, 'choice must be 1 (upvote) or -1 (downvote)')",
+      "        page = site.get(row['post_page_url'])",
+      "        form = page.form('div.submission__vote form.vote')",
+      "        form['choice'] = str(choice)",
+      "        site.post(form.action, rows=row, form=form)",
+      "        shown = site.get(row['post_page_url'])",
+      "        site.check(STATE[choice] in shown.attr('div.submission__vote form.vote', 'class'),",
+      "                   'the post page does not show the vote')",
+      "        site.confirm(row, landing_url=row['post_page_url'])"
+     ]
+    }
+   },
+   "logical": {
+    "description": "Current user's vote on a post. INSERT casts the requested vote."
+   },
+   "entry_keys": [
+    "post_page_url"
+   ],
+   "navigation_keys": []
+  },
+  "forum_subscriptions": {
+   "start_url": "{forum_page_url}",
+   "columns": [
+    "forum_page_url"
+   ],
+   "notes": {
+    "table": "Write-only action relation.",
+    "columns": {
+     "forum_page_url": {
+      "description": "Target forum URL."
+     }
+    }
+   },
+   "insert": {
+    "columns": [
+     "forum_page_url"
+    ],
+    "start_url": "{forum_page_url}",
+    "goal": "Subscribe the current account to the target forum.",
+    "endpoint_binding": {
+     "method": "POST",
+     "source_url": "{forum_page_url}",
+     "form_selector": "form[action$='/subscribe']",
+     "verification_hints": {
+      "status_codes": [
+       200,
+       302
+      ]
+     },
+     "landing_url": "{forum_page_url}",
+     "navigate_after": true
+    },
+    "script": {
+     "source": [
+      "import re",
+      "",
+      "",
+      "def subscribe_forums(site, rows):",
+      "    # Each row's forum page holds a Subscribe form (/f/<name>/subscribe) and, once subscribed, an Unsubscribe one.",
+      "    for row in rows:",
+      "        forum = re.match(r'(https?://[^/]+/f/[^/?#]+)', site.url(row['forum_page_url']))",
+      "        site.check(forum, 'forum_page_url is not a forum URL')",
+      "        page = site.get(forum.group(1))",
+      "        if not page.count(\"form[action$='/unsubscribe']\"):",
+      "            form = page.form(\"form[action$='/subscribe']\")",
+      "            site.post(form.action, rows=row, form=form)",
+      "            page = site.get(forum.group(1))",
+      "            site.check(page.count(\"form[action$='/unsubscribe']\"), 'the forum page does not show the subscription')",
+      "        site.confirm(row, landing_url=forum.group(1))"
+     ]
+    }
+   },
+   "logical": {
+    "description": "Current user's forum subscriptions. INSERT subscribes to a forum."
+   },
+   "entry_keys": [
+    "forum_page_url"
+   ],
+   "navigation_keys": []
+  },
+  "post_comments": {
+   "start_url": "{post_page_url}",
+   "columns": [
+    "post_page_url",
+    "body"
+   ],
+   "notes": {
+    "table": "Write-only action relation: one INSERT posts a comment body to the target submission. Columns described elsewhere: post_page_url as in post_votes.",
+    "columns": {
+     "body": {
+      "description": "Comment body."
+     }
+    }
+   },
+   "insert": {
+    "columns": [
+     "post_page_url",
+     "body"
+    ],
+    "start_url": "{post_page_url}",
+    "goal": "Post the requested comment body on the target thread.",
+    "endpoint_binding": {
+     "method": "POST",
+     "source_url": "{post_page_url}",
+     "form_selector": "form[name^='reply_to_']",
+     "payload_selectors": [
+      {
+       "selector": "textarea",
+       "value": "$value:body"
+      }
+     ],
+     "verification_hints": {
+      "status_codes": [
+       200,
+       302
+      ]
+     }
+    },
+    "script": {
+     "source": [
+      "import re",
+      "from urllib.parse import urlsplit",
+      "",
+      "",
+      "def _plain(text):",
+      "    # Text as a rendered page shows it: letters and digits only, Markdown marks and spacing dropped.",
+      "    return ' '.join(re.findall(r'[^\\W_]+', str(text or '').casefold()))",
+      "",
+      "",
+      "def _lines(text):",
+      "    # The non-blank lines of user text; a Markdown link renders as its label, so such lines are not compared.",
+      "    return [line for line in str(text or '').splitlines() if line.strip() and '](' not in line]",
+      "",
+      "",
+      "def _error(page):",
+      "    found = page.text('.form-error-list', optional=True)",
+      "    return f': {found}' if found else ''",
+      "",
+      "",
+      "def comment_on_posts(site, rows):",
+      "    # Each row through its thread's comment form (reply_to_submission_<id>); Postmill redirects to the new",
+      "    # comment's own page (.../comment/<id>), whose first comment body is the new comment.",
+      "    for row in rows:",
+      "        url = site.url(row['post_page_url'])",
+      "        target = re.search(r'^https?://[^/]+/f/[^/]+/(\\d+)', url)",
+      "        site.check(target, 'post_page_url is not a thread URL')",
+      "        page = site.get(url)",
+      "        name = 'reply_to_submission_' + target.group(1)",
+      "        form = page.form(f\"form[name='{name}']\")",
+      "        form[f'{name}[comment]'] = str(row.get('body') or '')",
+      "        shown = site.post(form.action, rows=row, form=form)",
+      "        site.check(re.search(r'/comment/\\d+/?$', urlsplit(shown.url).path),",
+      "                   'the comment form answered without a new comment' + _error(shown))",
+      "        text = _plain(shown.text('.comment__body', optional=True))",
+      "        site.check(all(_plain(line) in text for line in _lines(row.get('body'))), 'the new comment does not show the body')",
+      "        site.confirm(row, landing_url=shown.url)"
+     ]
+    }
+   },
+   "logical": {
+    "description": "Comments submitted by the current user to a post."
+   },
+   "entry_keys": [
+    "post_page_url"
+   ],
+   "navigation_keys": []
+  },
+  "comment_replies": {
+   "start_url": "{comment_page_url}",
+   "columns": [
+    "comment_page_url",
+    "body"
+   ],
+   "notes": {
+    "table": "Write-only action relation: one INSERT posts a reply to the target comment (a comment on a comment). For a top-level comment on a post, use post_comments.",
+    "columns": {
+     "comment_page_url": {
+      "description": "Target comment's permalink, comments.comment_page_url."
+     },
+     "body": {
+      "description": "Reply body."
+     }
+    }
+   },
+   "insert": {
+    "columns": [
+     "comment_page_url",
+     "body"
+    ],
+    "start_url": "{comment_page_url}",
+    "goal": "Reply to the target comment with the requested body.",
+    "endpoint_binding": {
+     "method": "POST",
+     "source_url": "{comment_page_url}",
+     "form_selector": "form[name^='reply_to_comment_']",
+     "payload_selectors": [
+      {
+       "selector": "textarea",
+       "value": "$value:body"
+      }
+     ],
+     "landing_url": "{comment_page_url}",
+     "navigate_after": true,
+     "verification_hints": {
+      "status_codes": [
+       200,
+       302
+      ]
+     }
+    },
+    "script": {
+     "source": [
+      "import re",
+      "from urllib.parse import urlsplit",
+      "",
+      "",
+      "def _plain(text):",
+      "    # Text as a rendered page shows it: letters and digits only, Markdown marks and spacing dropped.",
+      "    return ' '.join(re.findall(r'[^\\W_]+', str(text or '').casefold()))",
+      "",
+      "",
+      "def _lines(text):",
+      "    # The non-blank lines of user text; a Markdown link renders as its label, so such lines are not compared.",
+      "    return [line for line in str(text or '').splitlines() if line.strip() and '](' not in line]",
+      "",
+      "",
+      "def _error(page):",
+      "    found = page.text('.form-error-list', optional=True)",
+      "    return f': {found}' if found else ''",
+      "",
+      "",
+      "def reply_to_comments(site, rows):",
+      "    # Each row through the reply form of its comment's page (reply_to_comment_<id>); Postmill redirects to the",
+      "    # reply's own page (.../comment/<id>), whose first comment body is the reply.",
+      "    for row in rows:",
+      "        url = site.url(row['comment_page_url'])",
+      "        target = re.search(r'/comment/(\\d+)', url)",
+      "        site.check(target, 'comment_page_url is not a comment URL')",
+      "        page = site.get(url)",
+      "        name = 'reply_to_comment_' + target.group(1)",
+      "        form = page.form(f\"form[name='{name}']\")",
+      "        form[f'{name}[comment]'] = str(row.get('body') or '')",
+      "        shown = site.post(form.action, rows=row, form=form)",
+      "        site.check(re.search(r'/comment/\\d+/?$', urlsplit(shown.url).path),",
+      "                   'the comment form answered without a new comment' + _error(shown))",
+      "        text = _plain(shown.text('.comment__body', optional=True))",
+      "        site.check(all(_plain(line) in text for line in _lines(row.get('body'))), 'the new comment does not show the body')",
+      "        site.confirm(row, landing_url=shown.url)"
+     ]
+    }
+   },
+   "logical": {
+    "description": "Replies by the current user to a comment."
+   },
+   "entry_keys": [
+    "comment_page_url"
+   ],
+   "navigation_keys": []
+  },
+  "reddit_user_profile": {
+   "start_url": "/user/{username}/edit_biography",
+   "columns": [
+    "username",
+    "biography"
+   ],
+   "notes": {
+    "columns": {
+     "username": {
+      "description": "username is the logged-in user's name (given in the user context), the access key."
+     },
+     "biography": {
+      "description": "biography is the profile's biography text; UPDATE replaces it verbatim."
+     }
+    }
+   },
+   "update": {
+    "columns": [
+     "biography"
+    ],
+    "start_url": "__REDDIT__/user/{username}/edit_biography",
+    "goal": "Replace the biography with the requested text and save it.",
+    "endpoint_binding": {
+     "method": "POST",
+     "source_url": "/user/{username}/edit_biography",
+     "form_selector": "form textarea[name='user_biography[biography]']",
+     "payload_selectors": [
+      {
+       "selector": "textarea[name='user_biography[biography]']",
+       "value": "$value:biography"
+      }
+     ],
+     "landing_url": "/user/{username}",
+     "navigate_after": true,
+     "verification_hints": {
+      "status_codes": [
+       200,
+       302
+      ]
+     }
+    },
+    "script": {
+     "source": [
+      "import re",
+      "",
+      "",
+      "def _plain(text):",
+      "    # Text as a rendered page shows it: letters and digits only, Markdown marks and spacing dropped.",
+      "    return ' '.join(re.findall(r'[^\\W_]+', str(text or '').casefold()))",
+      "",
+      "",
+      "def _lines(text):",
+      "    # The non-blank lines of user text; a Markdown link renders as its label, so such lines are not compared.",
+      "    return [line for line in str(text or '').splitlines() if line.strip() and '](' not in line]",
+      "",
+      "",
+      "def _error(page):",
+      "    found = page.text('.form-error-list', optional=True)",
+      "    return f': {found}' if found else ''",
+      "",
+      "",
+      "def edit_biographies(site, rows):",
+      "    # The account's biography form (/user/<name>/edit_biography); the profile page /user/<name> shows it.",
+      "    for row in rows:",
+      "        name = str(row.get('username') or '').strip()",
+      "        if not name:",
+      "            account = site.get('/').attr(\"a.menu-item[href^='/user/']\", 'href')",
+      "            name = account.rstrip('/').rsplit('/', 1)[-1]",
+      "        page = site.get(f'/user/{name}/edit_biography')",
+      "        form = page.form(\"form[name='user_biography']\")",
+      "        form['user_biography[biography]'] = str(row.get('biography') or '')",
+      "        site.post(form.action, rows=row, form=form)",
+      "        profile = site.get(f'/user/{name}')",
+      "        site.check(_plain(profile.text('.user-bio__biography', optional=True)) == _plain(row.get('biography')),",
+      "                   'the profile page does not show the biography')",
+      "        site.confirm(row, landing_url=f'/user/{name}')"
+     ]
+    }
+   },
+   "logical": {
+    "description": "Current user's public profile and biography."
+   },
+   "entry_keys": [
+    "username"
+   ],
+   "navigation_keys": [],
+   "endpoint_read": {
+    "url": {
+     "source": "access_key",
+     "key": "username"
+    },
+    "key_resolution": {
+     "username": {
+      "template": "/user/{value}/edit_biography"
+     }
+    },
+    "param_bindings": [],
+    "access_keys": [
+     "username"
+    ],
+    "row_selector": "form[name='user_biography']",
+    "fields": {
+     "biography": {
+      "selector": "textarea[name='user_biography[biography]']",
+      "missing_is_null": true
+     }
+    }
+   }
+  }
+ }
+}

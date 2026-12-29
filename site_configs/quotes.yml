@@ -1,0 +1,5 @@
+# https://quotes.toscrape.com, a public website made for practicing web scraping: the shortest example of a site config.
+name: quotes
+url: https://quotes.toscrape.com
+table_prefix: quotes_
+table_spec: table_specs/quotes_config.json

@@ -1,0 +1,16 @@
+name: shopping
+url: ${SHOPPING}
+table_spec: table_specs/shopping_config.json
+table_prefix: shop_
+read_only: false
+login:
+  page: /customer/account/login/
+  username: emma.lopez@gmail.com
+  password: Password.123
+  username_field: "#email"
+  password_field: "#pass"
+  submit: "#send2"
+  check: /wishlist/
+survey_places: >-
+  the navigation, the account area, product pages, the cart and checkout, and the footer
+hide_specs: [shopping_admin]        # the same store

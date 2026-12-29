@@ -1,0 +1,15 @@
+name: reddit
+url: ${REDDIT}
+table_spec: table_specs/reddit_config.json
+table_prefix: reddit_
+read_only: false
+login:
+  page: /login
+  username: MarvelsGrantMan136
+  password: test1234
+  username_field: "#login-username"
+  password_field: "#login-password"
+  submit: button[type=submit]
+  check: /user/MarvelsGrantMan136/account
+survey_places: >-
+  the navigation, the account area, the forums, posts, comments and user pages, and every form

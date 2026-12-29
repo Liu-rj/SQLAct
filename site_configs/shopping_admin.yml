@@ -1,0 +1,16 @@
+name: shopping_admin
+url: ${SHOPPING_ADMIN}
+table_spec: table_specs/shopping_admin_config.json
+table_prefix: admin_
+read_only: false
+login:
+  page: /
+  username: admin
+  password: admin1234
+  username_field: "#username"
+  password_field: "#login"
+  submit: button.action-login
+  check: /dashboard
+survey_places: >-
+  the admin menu and every section under it, each grid with its filters and actions, and each edit form
+hide_specs: [shopping]              # the same store

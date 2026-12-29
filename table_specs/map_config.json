@@ -1,0 +1,587 @@
+{
+  "base_url": "__MAP__",
+  "user_context": "The map is used without a logged-in account.",
+  "site_notes": "OSM object pages (/node, /way) are not served; a place is shown by its search page. Places cover the US Northeast (Pennsylvania, New York, New England and nearby). The route tables map_car_routes, map_bike_routes and map_foot_routes are directional, a pair no route joins has NULL distance and duration columns, and each is read the same way: take the coordinates from map_places rows (each named place's best hit) and bind them as one tuple: (from_latitude, from_longitude, to_latitude, to_longitude) IN (SELECT ...). Bind every candidate pair in one read to compare routes. The read selects from the route table alone: legs AS (SELECT from_latitude, from_longitude, to_latitude, to_longitude, distance_text, duration_text FROM map_<mode>_routes WHERE (from_latitude, from_longitude, to_latitude, to_longitude) IN (SELECT a.latitude, a.longitude, b.latitude, b.longitude FROM places a JOIN places b ON a.place = 'from' AND b.place = 'to')); join legs to the places in a later local CTE or the final SELECT, never the route table itself.",
+  "schema": "CREATE TABLE map_places (\n    query TEXT,\n    result_rank INTEGER,\n    name TEXT,\n    display_name TEXT,\n    category TEXT,\n    type TEXT,\n    latitude DOUBLE,\n    longitude DOUBLE,\n    house_number TEXT,\n    road TEXT,\n    neighbourhood TEXT,\n    suburb TEXT,\n    city TEXT,\n    county TEXT,\n    state TEXT,\n    postcode TEXT,\n    country TEXT,\n    phone TEXT,\n    website TEXT,\n    operator TEXT,\n    brand TEXT,\n    opening_hours TEXT,\n    osm_id TEXT,\n    search_page_url TEXT,\n    PRIMARY KEY (query, result_rank)\n);\n\nCREATE TABLE map_places_nearby (\n    query TEXT,\n    near_latitude DOUBLE,\n    near_longitude DOUBLE,\n    radius_km DOUBLE,\n    result_rank INTEGER,\n    distance_m DOUBLE,\n    name TEXT,\n    display_name TEXT,\n    category TEXT,\n    type TEXT,\n    latitude DOUBLE,\n    longitude DOUBLE,\n    house_number TEXT,\n    road TEXT,\n    neighbourhood TEXT,\n    suburb TEXT,\n    city TEXT,\n    county TEXT,\n    state TEXT,\n    postcode TEXT,\n    country TEXT,\n    phone TEXT,\n    website TEXT,\n    operator TEXT,\n    brand TEXT,\n    opening_hours TEXT,\n    osm_id TEXT,\n    search_page_url TEXT\n);\n\n\nCREATE TABLE map_car_routes (\n    from_latitude DOUBLE,\n    from_longitude DOUBLE,\n    to_latitude DOUBLE,\n    to_longitude DOUBLE,\n    distance_m DOUBLE,\n    duration_s DOUBLE,\n    distance_text TEXT,\n    duration_minutes INTEGER,\n    duration_text TEXT,\n    PRIMARY KEY (from_latitude, from_longitude, to_latitude, to_longitude)\n);\n\nCREATE TABLE map_bike_routes (\n    from_latitude DOUBLE,\n    from_longitude DOUBLE,\n    to_latitude DOUBLE,\n    to_longitude DOUBLE,\n    distance_m DOUBLE,\n    duration_s DOUBLE,\n    distance_text TEXT,\n    duration_minutes INTEGER,\n    duration_text TEXT,\n    PRIMARY KEY (from_latitude, from_longitude, to_latitude, to_longitude)\n);\n\nCREATE TABLE map_foot_routes (\n    from_latitude DOUBLE,\n    from_longitude DOUBLE,\n    to_latitude DOUBLE,\n    to_longitude DOUBLE,\n    distance_m DOUBLE,\n    duration_s DOUBLE,\n    distance_text TEXT,\n    duration_minutes INTEGER,\n    duration_text TEXT,\n    PRIMARY KEY (from_latitude, from_longitude, to_latitude, to_longitude)\n);\n\nCREATE TABLE map_directions_pages (\n    mode TEXT,\n    route_from TEXT,\n    route_to TEXT,\n    directions_page_url TEXT,\n    PRIMARY KEY (mode, route_from, route_to)\n);\n",
+  "tables": {
+    "map_places": {
+      "start_url": "__MAP_SEARCH__/search",
+      "columns": [
+        "query",
+        "result_rank",
+        "name",
+        "display_name",
+        "category",
+        "type",
+        "latitude",
+        "longitude",
+        "house_number",
+        "road",
+        "neighbourhood",
+        "suburb",
+        "city",
+        "county",
+        "state",
+        "postcode",
+        "country",
+        "phone",
+        "website",
+        "operator",
+        "brand",
+        "opening_hours",
+        "osm_id",
+        "search_page_url"
+      ],
+      "notes": {
+        "table": "One row per search result, at most 50 per query. Matching is literal: every word of the query must occur in a place's name or address, so write each query in its shortest form and put every qualifier in local filters on name, display_name, road or type, never in the query. Query forms: a name with its city ('Frick Fine Arts Building Pittsburgh'), a brand with its city or street ('Rite Aid Pittsburgh', 'Rite Aid Forbes Avenue'), an address ('650 Schenley Drive, Pittsburgh'), or a plain plural category with 'near <place>' ('bakeries near Phipps Conservatory'). A qualifier in the query finds nothing: 'vegan bakeries near ...' (query 'bakeries near ...' and filter the names), 'Rite Aid on Forbes Avenue' (query 'Rite Aid Pittsburgh' and filter road), '<brand> near <place>', 'Frick Fine Arts Building University of Pittsburgh' (a campus or building qualifier); abbreviations and nicknames find nothing either: query full official names. A bare name's first result is often a namesake in another city or state, so filter display_name on the city or its county ('Pittsburgh' or 'Allegheny County'; 'City of New York' for NYC) before taking a place's best hit. A name query also returns streets, trails, shelters and other features that carry the name; keep the rows whose category and type are the kind of place the task means (a restaurant chain is amenity restaurant or fast_food, a store is a shop). The map's name may differ from the task's (a shorter or local form, a dropped or added word), so also bind the name's most distinctive word with the city ('Frick Pittsburgh' for 'Frick Fine Arts Building'), which returns the places carrying that word there.",
+        "columns": {
+          "query": {
+            "description": "query is the search text and the table's access key; every result row repeats it."
+          },
+          "result_rank": {
+            "description": "result_rank is the result's position in the site's ranking, from 1. Rank 1 is the place the search box shows first and the place the directions form uses for that text."
+          },
+          "name": {
+            "description": "name is the place's own name; NULL for an address or unnamed feature."
+          },
+          "display_name": {
+            "description": "display_name is the full address line the site shows, for example 'Frick Fine Arts Building, 650, Schenley Drive, Panther Hollow, Central Oakland, Pittsburgh, Allegheny County, 15260, United States'."
+          },
+          "category": {
+            "description": "category is the OSM key of the place's kind, for example amenity, shop, tourism."
+          },
+          "type": {
+            "description": "type is the OSM value of the place's kind, for example restaurant, cafe, hotel, university, supermarket, aerodrome. 'national_park' (category 'boundary') marks state and local parks as well as national parks."
+          },
+          "latitude": {
+            "description": "latitude is the place's latitude in decimal degrees (DD)."
+          },
+          "longitude": {
+            "description": "longitude is the place's longitude in decimal degrees (DD)."
+          },
+          "neighbourhood": {
+            "description": "neighbourhood is the address's neighbourhood, for example 'Panther Hollow'."
+          },
+          "city": {
+            "description": "city is the address's city, town or village."
+          },
+          "state": {
+            "description": "state is the address's state; NULL for many places in Pennsylvania."
+          },
+          "operator": {
+            "description": "operator is the organization the map lists as operating the place."
+          },
+          "brand": {
+            "description": "brand is the chain brand the map lists, for example 'Rite Aid'."
+          },
+          "opening_hours": {
+            "description": "opening_hours is the map's opening-hours text, for example 'Mo-Fr 08:00-17:00'."
+          },
+          "osm_id": {
+            "description": "osm_id is the OSM object, for example 'way/810149910'."
+          },
+          "search_page_url": {
+            "description": "search_page_url is the map site's search page for query, which lists these results in its sidebar."
+          }
+        }
+      },
+      "endpoint_read": {
+        "access_keys": [
+          "query"
+        ],
+        "script": {
+          "library": "map",
+          "source": [
+            "def search_places(site, keys):",
+            "    # Nominatim's results for each query, in its ranking, with address parts and OSM tags.",
+            "    rows = []",
+            "    for query in dict.fromkeys(key['query'] for key in keys if key.get('query')):",
+            "        params = {'q': query, 'format': 'jsonv2', 'addressdetails': 1, 'extratags': 1, 'namedetails': 1,",
+            "                  'limit': 50}",
+            "        for rank, place in enumerate(site.get('/search', params=params).json(), 1):",
+            "            rows.append(place_row(query, rank, place))",
+            "    return rows"
+          ]
+        }
+      },
+      "logical": {
+        "description": "Places the map's search finds for a query (Nominatim), with coordinates, address parts and listed details (phone, website, operator, opening hours).",
+        "efficiency_notes": [
+          "Resolve each named place once, then join its coordinates to the route tables. A read cannot retry a query that found nothing, so bind two or three phrasings of each place in one read, and pick each place's best hit in a local CTE: a Web read selects from its table alone (no join, no VALUES in it) and joins happen over the materialized reads. hits AS (SELECT query, result_rank, name, display_name, latitude, longitude FROM map_places WHERE query IN ('Frick Fine Arts Building Pittsburgh', 'Frick Fine Arts Building')), places AS (SELECT v.place, h.name, h.display_name, h.latitude, h.longitude FROM hits h JOIN (VALUES ('frick', 1, 'Frick Fine Arts Building Pittsburgh'), ('frick', 2, 'Frick Fine Arts Building')) AS v(place, pref, q) ON h.query = v.q QUALIFY ROW_NUMBER() OVER (PARTITION BY v.place ORDER BY (h.display_name ILIKE '%Pittsburgh%') DESC, v.pref, h.result_rank) = 1): rows in the city first, then the phrasing, then the site's rank.",
+          "For places of a kind around a place, query '<plural category> near <place>' with a plain category word ('restaurants', 'bakeries', 'hotels', 'bars', 'pharmacies', 'supermarkets', 'parking') and filter the rows by name, type or tags afterwards. 'near' finds only places within about walking distance of the place; for farther places (an airport, a town) query '<kind> <city>' or the place's name.",
+          "'Near' results are not ordered by distance. For the nearest or closest place of a kind or brand to a place, read map_places_nearby around the place's coordinates; to compare given places, use the route tables or the straight-line distance in meters 2 * 6371000 * ASIN(SQRT(POWER(SIN(RADIANS(b.latitude - a.latitude) / 2), 2) + COS(RADIANS(a.latitude)) * COS(RADIANS(b.latitude)) * POWER(SIN(RADIANS(b.longitude - a.longitude) / 2), 2))) between places a and b."
+        ],
+        "navigation_notes": [
+          "To show places around a place, the page is the search for '<category in plural> near <place's full name>', for example 'bakeries near Phipps Conservatory': select that query's search_page_url."
+        ]
+      },
+      "row_identity": [
+        "query",
+        "result_rank"
+      ],
+      "entry_keys": [
+        "query"
+      ],
+      "navigation_keys": [
+        "search_page_url"
+      ]
+    },
+    "map_places_nearby": {
+      "start_url": "__MAP_SEARCH__/search",
+      "columns": [
+        "query",
+        "near_latitude",
+        "near_longitude",
+        "radius_km",
+        "result_rank",
+        "distance_m",
+        "name",
+        "display_name",
+        "category",
+        "type",
+        "latitude",
+        "longitude",
+        "house_number",
+        "road",
+        "neighbourhood",
+        "suburb",
+        "city",
+        "county",
+        "state",
+        "postcode",
+        "country",
+        "phone",
+        "website",
+        "operator",
+        "brand",
+        "opening_hours",
+        "osm_id",
+        "search_page_url"
+      ],
+      "notes": {
+        "table": "Every place matching query within radius_km of the point (no 50-result cap). It answers 'the nearest/closest X to Y', 'X near Y' and 'X within N km of Y': take Y's latitude and longitude from map_places (its best hit), then query X alone as a name, brand or kind word ('restaurant', 'cafe', 'hotel', 'library', 'post office', 'supermarkets'), never with 'near' or a place in it. A kind word finds places of that kind only in the form the geocoder knows, singular for some kinds and plural for others ('supermarkets' finds every supermarket but 'supermarket' only names with the word; 'school' finds schools but 'schools' almost none), so bind both forms: query IN ('supermarket', 'supermarkets'). A kind with a qualifier ('vegan bakery', 'Italian restaurant') finds little or nothing: bind the plain kind and the qualifier word alone (query IN ('bakery', 'bakeries', 'vegan')) and filter name and type locally. Matching is literal on the name, address and kind, so a brand that appears only inside longer names is found by its kind ('hotel') and filtered by name. Columns described elsewhere: name, display_name, category, type, latitude, longitude, neighbourhood, city, state, operator, brand, opening_hours, osm_id, search_page_url as in map_places.",
+        "columns": {
+          "query": {
+            "description": "query is the search text, an access key: a name, brand or kind word. Spell a name as the place does, apostrophes included."
+          },
+          "result_rank": {
+            "description": "result_rank is the place's position by straight-line distance, from 1 (the nearest)."
+          },
+          "near_latitude": {
+            "description": "near_latitude is the latitude of the point searched around, an access key (a map_places latitude)."
+          },
+          "radius_km": {
+            "description": "radius_km is the search radius in kilometers, an access key: about 1-2 km for a common kind (restaurants, cafes, bus stops) in a city, 10-20 km for a brand or chain store, a supermarket or a kind that is not on every street, 5-20 km around an airport or in the suburbs, up to 100 km for sparse places. A read cannot widen a radius that found nothing, so when unsure bind a small and a large radius together (radius_km IN (2, 20)) and keep the nearest row."
+          },
+          "distance_m": {
+            "description": "distance_m is the straight-line distance in meters from the point. It ranks candidates; a walking or driving distance or time is a route's, from map_foot_routes or map_car_routes."
+          }
+        }
+      },
+      "endpoint_read": {
+        "access_keys": [
+          "query",
+          "near_latitude",
+          "near_longitude",
+          "radius_km"
+        ],
+        "script": {
+          "library": "map",
+          "source": [
+            "MAX_RESULTS = 50",
+            "",
+            "",
+            "def _box(site, query, west, north, east, south, found, depth):",
+            "    # The geocoder's matches inside a box (its bounded viewbox search). It answers at most 50, so a",
+            "    # full answer is searched again as four quarter boxes, twice at most.",
+            "    params = {'q': query, 'format': 'jsonv2', 'addressdetails': 1, 'extratags': 1, 'namedetails': 1,",
+            "              'limit': MAX_RESULTS, 'bounded': 1, 'viewbox': f'{west},{north},{east},{south}'}",
+            "    places = site.get('/search', params=params).json()",
+            "    for place in places:",
+            "        found.setdefault((place.get('osm_type'), place.get('osm_id')), place)",
+            "    if len(places) >= MAX_RESULTS and depth < 2:",
+            "        mid_lon, mid_lat = (west + east) / 2, (north + south) / 2",
+            "        for box in ((west, north, mid_lon, mid_lat), (mid_lon, north, east, mid_lat),",
+            "                    (west, mid_lat, mid_lon, south), (mid_lon, mid_lat, east, south)):",
+            "            _box(site, query, *box, found, depth + 1)",
+            "",
+            "",
+            "def search_nearby(site, keys):",
+            "    # Places matching each query within radius_km of a point, nearest first by straight-line distance.",
+            "    rows = []",
+            "    for key in keys:",
+            "        lat, lon, radius = float(key['near_latitude']), float(key['near_longitude']), float(key['radius_km'])",
+            "        site.check(0 < radius <= 100, f'radius_km must be in (0, 100], got {radius}')",
+            "        dlat = radius / 111.32",
+            "        dlon = radius / (111.32 * max(math.cos(math.radians(lat)), 0.01))",
+            "        found = {}",
+            "        _box(site, key['query'], lon - dlon, lat + dlat, lon + dlon, lat - dlat, found, 0)",
+            "        near = sorted(((meters_between(lat, lon, float(p['lat']), float(p['lon'])), p) for p in found.values()),",
+            "                      key=lambda pair: pair[0])",
+            "        near = [(meters, place) for meters, place in near if meters <= radius * 1000]",
+            "        for rank, (meters, place) in enumerate(near, 1):",
+            "            row = place_row(key['query'], rank, place)",
+            "            row.update(near_latitude=key['near_latitude'], near_longitude=key['near_longitude'],",
+            "                       radius_km=key['radius_km'], distance_m=round(meters, 1))",
+            "            rows.append(row)",
+            "    return rows"
+          ]
+        }
+      },
+      "logical": {
+        "description": "Places matching a query around a point, nearest first, with coordinates, address parts and listed details.",
+        "efficiency_notes": [
+          "For the nearest place of a kind, read map_places_nearby around the place's coordinates and take result_rank = 1; when the task asks by walking or driving, route the few nearest (result_rank <= 5) through the route table and keep the shortest route. Bind the point from a local CTE inside the read, which selects from map_places_nearby alone: WHERE query IN ('bakery', 'bakeries') AND radius_km = 2 AND (near_latitude, near_longitude) IN (SELECT latitude, longitude FROM places).",
+          "Query 'national park' finds state and local parks and can miss every national park. Read a national park from map_places by its full name ('<Name> National Park')."
+        ]
+      },
+      "row_identity": [
+        "query",
+        "near_latitude",
+        "near_longitude",
+        "radius_km",
+        "result_rank"
+      ],
+      "entry_keys": [
+        "query",
+        "near_latitude",
+        "near_longitude",
+        "radius_km"
+      ],
+      "navigation_keys": []
+    },
+    "map_car_routes": {
+      "start_url": "__MAP_CAR__/route/v1/driving/",
+      "columns": [
+        "from_latitude",
+        "from_longitude",
+        "to_latitude",
+        "to_longitude",
+        "distance_m",
+        "duration_s",
+        "distance_text",
+        "duration_minutes",
+        "duration_text"
+      ],
+      "notes": {
+        "columns": {
+          "from_latitude": {
+            "description": "from_latitude is the start's latitude, a map_places.latitude value."
+          },
+          "from_longitude": {
+            "description": "from_longitude is the start's longitude, a map_places.longitude value."
+          },
+          "distance_m": {
+            "description": "distance_m is the route's length in meters."
+          },
+          "duration_s": {
+            "description": "duration_s is the route's travel time in seconds."
+          },
+          "distance_text": {
+            "description": "distance_text is the distance exactly as the directions panel shows it: whole meters under 1 km ('640m'), one decimal under 10 km ('3.2km'), whole kilometers above ('27km')."
+          },
+          "duration_minutes": {
+            "description": "duration_minutes is the panel's time in whole minutes (duration_s / 60, rounded)."
+          },
+          "duration_text": {
+            "description": "duration_text is the panel's time written as '2h 5min' or '8min'."
+          }
+        }
+      },
+      "endpoint_read": {
+        "access_keys": [
+          "from_latitude",
+          "from_longitude",
+          "to_latitude",
+          "to_longitude"
+        ],
+        "script": {
+          "library": "map",
+          "source": [
+            "def car_routes(site, keys):",
+            "    return route_rows(site, keys)"
+          ]
+        }
+      },
+      "logical": {
+        "description": "Driving routes (car) between two coordinate points, with distance and travel time as the map's directions panel shows them."
+      },
+      "row_identity": [
+        "from_latitude",
+        "from_longitude",
+        "to_latitude",
+        "to_longitude"
+      ],
+      "entry_keys": [
+        "from_latitude",
+        "from_longitude",
+        "to_latitude",
+        "to_longitude"
+      ],
+      "navigation_keys": []
+    },
+    "map_bike_routes": {
+      "start_url": "__MAP_BIKE__/route/v1/driving/",
+      "columns": [
+        "from_latitude",
+        "from_longitude",
+        "to_latitude",
+        "to_longitude",
+        "distance_m",
+        "duration_s",
+        "distance_text",
+        "duration_minutes",
+        "duration_text"
+      ],
+      "notes": {
+        "table": "Columns as in map_car_routes."
+      },
+      "endpoint_read": {
+        "access_keys": [
+          "from_latitude",
+          "from_longitude",
+          "to_latitude",
+          "to_longitude"
+        ],
+        "script": {
+          "library": "map",
+          "source": [
+            "def bike_routes(site, keys):",
+            "    return route_rows(site, keys)"
+          ]
+        }
+      },
+      "logical": {
+        "description": "Cycling routes (bike) between two coordinate points, with distance and travel time as the map's directions panel shows them."
+      },
+      "row_identity": [
+        "from_latitude",
+        "from_longitude",
+        "to_latitude",
+        "to_longitude"
+      ],
+      "entry_keys": [
+        "from_latitude",
+        "from_longitude",
+        "to_latitude",
+        "to_longitude"
+      ],
+      "navigation_keys": []
+    },
+    "map_foot_routes": {
+      "start_url": "__MAP_FOOT__/route/v1/driving/",
+      "columns": [
+        "from_latitude",
+        "from_longitude",
+        "to_latitude",
+        "to_longitude",
+        "distance_m",
+        "duration_s",
+        "distance_text",
+        "duration_minutes",
+        "duration_text"
+      ],
+      "notes": {
+        "table": "Columns as in map_car_routes."
+      },
+      "endpoint_read": {
+        "access_keys": [
+          "from_latitude",
+          "from_longitude",
+          "to_latitude",
+          "to_longitude"
+        ],
+        "script": {
+          "library": "map",
+          "source": [
+            "def foot_routes(site, keys):",
+            "    return route_rows(site, keys)"
+          ]
+        }
+      },
+      "logical": {
+        "description": "Walking routes (foot) between two coordinate points, with distance and travel time as the map's directions panel shows them."
+      },
+      "row_identity": [
+        "from_latitude",
+        "from_longitude",
+        "to_latitude",
+        "to_longitude"
+      ],
+      "entry_keys": [
+        "from_latitude",
+        "from_longitude",
+        "to_latitude",
+        "to_longitude"
+      ],
+      "navigation_keys": []
+    },
+    "map_directions_pages": {
+      "start_url": "__MAP__/directions",
+      "columns": [
+        "mode",
+        "route_from",
+        "route_to",
+        "directions_page_url"
+      ],
+      "notes": {
+        "columns": {
+          "mode": {
+            "description": "mode is 'car', 'bike' or 'foot' (the Car, Bicycle or Foot (OSRM) engine)."
+          },
+          "route_from": {
+            "description": "route_from is the From box's text. The page geocodes it to the search's first result, so use the start's map_places.display_name."
+          },
+          "route_to": {
+            "description": "route_to is the To box's text, the destination's map_places.display_name."
+          },
+          "directions_page_url": {
+            "description": "directions_page_url is the directions page showing that route."
+          }
+        }
+      },
+      "endpoint_read": {
+        "access_keys": [
+          "mode",
+          "route_from",
+          "route_to"
+        ],
+        "script": {
+          "library": "map",
+          "source": [
+            "ENGINES = {'car': 'fossgis_osrm_car', 'bike': 'fossgis_osrm_bike', 'foot': 'fossgis_osrm_foot'}",
+            "",
+            "",
+            "def directions_pages(site, keys):",
+            "    # The directions page with both endpoints filled and the mode's engine selected. The",
+            "    # page geocodes each endpoint text and routes between the first results.",
+            "    rows = []",
+            "    for key in keys:",
+            "        mode = str(key['mode']).strip().lower()",
+            "        site.check(mode in ENGINES, f\"mode must be one of {sorted(ENGINES)}, got {key['mode']!r}\")",
+            "        query = urlencode({'engine': ENGINES[mode], 'from': key['route_from'], 'to': key['route_to']},",
+            "                          quote_via=quote)",
+            "        url = f'{MAP_UI}/directions?{query}'",
+            "        site.get(url)",
+            "        rows.append(dict(key, directions_page_url=url))",
+            "    return rows"
+          ]
+        }
+      },
+      "logical": {
+        "description": "The directions page showing a route between two places for a mode (car, bike, foot).",
+        "efficiency_notes": [
+          "Read distances and times from the route tables; this table only gives the page that shows a route."
+        ],
+        "navigation_notes": [
+          "To show a route or directions, select directions_page_url for the endpoints' display_name values and the task's mode (driving is car, walking is foot, cycling is bike)."
+        ]
+      },
+      "row_identity": [
+        "mode",
+        "route_from",
+        "route_to"
+      ],
+      "entry_keys": [
+        "mode",
+        "route_from",
+        "route_to"
+      ],
+      "navigation_keys": [
+        "directions_page_url"
+      ]
+    }
+  },
+  "script_libraries": {
+    "map": [
+      "import math",
+      "from decimal import ROUND_HALF_UP, Decimal",
+      "from urllib.parse import quote, urlencode",
+      "",
+      "MAP_UI = '__MAP__'",
+      "",
+      "",
+      "def _js_round(x):",
+      "    # JavaScript's Math.round: halves round up.",
+      "    return math.floor(x + 0.5)",
+      "",
+      "",
+      "def distance_text(meters):",
+      "    # The directions panel's distance text (its formatDistance).",
+      "    if meters < 1000:",
+      "        return f'{_js_round(meters)}m'",
+      "    if meters < 10000:",
+      "        return f\"{Decimal(meters / 1000.0).quantize(Decimal('0.1'), ROUND_HALF_UP)}km\"",
+      "    return f'{_js_round(meters / 1000)}km'",
+      "",
+      "",
+      "def duration_minutes(seconds):",
+      "    # The panel rounds the route's time to whole minutes.",
+      "    return _js_round(seconds / 60)",
+      "",
+      "",
+      "def duration_text(seconds):",
+      "    # The panel's h:mm time, written as '2h 5min' or '8min'.",
+      "    hours, minutes = divmod(duration_minutes(seconds), 60)",
+      "    return f'{hours}h {minutes}min' if hours else f'{minutes}min'",
+      "",
+      "",
+      "def route_rows(site, keys):",
+      "    # One OSRM route per (from, to) coordinate pair, as the directions panel requests it.",
+      "    rows = []",
+      "    for key in keys:",
+      "        points = [key['from_longitude'], key['from_latitude'], key['to_longitude'], key['to_latitude']]",
+      "        row = dict(key, distance_m=None, duration_s=None, distance_text=None, duration_minutes=None,",
+      "                   duration_text=None)",
+      "        if any(value is None for value in points):",
+      "            rows.append(row)",
+      "            continue",
+      "        coords = '{!r},{!r};{!r},{!r}'.format(*(float(value) for value in points))",
+      "        try:",
+      "            data = site.get('/route/v1/driving/' + coords, params={'overview': 'false'}).json()",
+      "        except ScriptFailed as exc:",
+      "            # OSRM answers 400 when no route joins the points (code NoRoute or NoSegment).",
+      "            if 'HTTP 400' not in str(exc):",
+      "                raise",
+      "            data = {}",
+      "        route = (data.get('routes') or [None])[0] if data.get('code') == 'Ok' else None",
+      "        if route:",
+      "            row.update(distance_m=route['distance'], duration_s=route['duration'],",
+      "                       distance_text=distance_text(route['distance']),",
+      "                       duration_minutes=duration_minutes(route['duration']),",
+      "                       duration_text=duration_text(route['duration']))",
+      "        rows.append(row)",
+      "    return rows",
+      "",
+      "",
+      "def meters_between(lat1, lon1, lat2, lon2):",
+      "    # Great-circle (straight-line) distance in meters.",
+      "    p1, p2 = math.radians(lat1), math.radians(lat2)",
+      "    a = (math.sin((p2 - p1) / 2) ** 2",
+      "         + math.cos(p1) * math.cos(p2) * math.sin(math.radians(lon2 - lon1) / 2) ** 2)",
+      "    return 2 * 6371000 * math.asin(math.sqrt(a))",
+      "",
+      "",
+      "def place_row(query, rank, place):",
+      "    # One Nominatim result (jsonv2 with address details, extra tags and name details) as a row.",
+      "    address, tags = place.get('address') or {}, place.get('extratags') or {}",
+      "    city = next((address[k] for k in ('city', 'town', 'village', 'hamlet', 'municipality') if address.get(k)), None)",
+      "    return {",
+      "        'query': query, 'result_rank': rank,",
+      "        'name': (place.get('namedetails') or {}).get('name') or place.get('name') or None,",
+      "        'display_name': place.get('display_name'), 'category': place.get('category'),",
+      "        'type': place.get('type'), 'latitude': float(place['lat']), 'longitude': float(place['lon']),",
+      "        'house_number': address.get('house_number'), 'road': address.get('road'),",
+      "        'neighbourhood': address.get('neighbourhood'), 'suburb': address.get('suburb'), 'city': city,",
+      "        'county': address.get('county'), 'state': address.get('state'),",
+      "        'postcode': address.get('postcode'), 'country': address.get('country'),",
+      "        'phone': tags.get('phone') or tags.get('contact:phone'),",
+      "        'website': tags.get('website') or tags.get('contact:website'),",
+      "        'operator': tags.get('operator'), 'brand': tags.get('brand'),",
+      "        'opening_hours': tags.get('opening_hours'),",
+      "        'osm_id': f\"{place.get('osm_type')}/{place.get('osm_id')}\",",
+      "        'search_page_url': f'{MAP_UI}/search?query={quote(query, safe=\"\")}',",
+      "    }"
+    ]
+  }
+}

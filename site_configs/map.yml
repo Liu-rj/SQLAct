@@ -1,0 +1,12 @@
+name: map
+url: ${MAP}
+table_spec: table_specs/map_config.json
+table_prefix: map_
+read_only: true
+survey_places: >-
+  the navigation, the map's search, the directions tool, the pages of places, and the map's other controls
+other_addresses:                    # the search and the routing services behind the website
+  - ${MAP_SEARCH}
+  - ${MAP_CAR}
+  - ${MAP_BIKE}
+  - ${MAP_FOOT}

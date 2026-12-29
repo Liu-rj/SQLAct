@@ -1,0 +1,2282 @@
+[
+  {
+    "task_id": 21,
+    "reason": "Joseph Brzezinski's only review says nothing about small ear cups: its one 'small' is about the font of the manual. His name is removed.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "string_match"
+        ],
+        "reference_answers": {
+          "must_include": [
+            "Catso",
+            "Dibbins",
+            "Anglebert Dinkherhump",
+            "Michelle Davis"
+          ]
+        },
+        "reference_url": "",
+        "program_html": [],
+        "string_note": "",
+        "reference_answer_raw_annotation": "Joseph Brzezinski, Catso, Dibbins, Anglebert Dinkherhump, Michelle Davis"
+      }
+    }
+  },
+  {
+    "task_id": 45,
+    "reason": "The expected page listed the oldest issues first. It now lists the newest first.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "url_match"
+        ],
+        "reference_answers": null,
+        "reference_url": "__GITLAB__/a11yproject/a11yproject.com/-/issues/?sort=created_date&state=opened",
+        "program_html": [],
+        "url_note": "GOLD in PRED"
+      }
+    }
+  },
+  {
+    "task_id": 50,
+    "reason": "The number of orders was wrong: the site shows 21 completed orders in this period, not 24. The total is unchanged.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "string_match"
+        ],
+        "reference_answers": {
+          "fuzzy_match": [
+            "21 orders",
+            "$6560.69 total spend"
+          ]
+        },
+        "reference_url": "",
+        "program_html": [],
+        "string_note": "",
+        "reference_answer_raw_annotation": "21 orders, $6560.69 total spend"
+      }
+    }
+  },
+  {
+    "task_id": 51,
+    "reason": "The number of orders was wrong: the expected total of $1603.69 is the sum of 6 completed orders, not 12.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "string_match"
+        ],
+        "reference_answers": {
+          "fuzzy_match": [
+            "6 orders",
+            "$1603.69 total spend"
+          ]
+        },
+        "reference_url": "",
+        "program_html": [],
+        "string_note": "",
+        "reference_answer_raw_annotation": "6 orders, $1603.69 total spend"
+      }
+    }
+  },
+  {
+    "task_id": 66,
+    "reason": "The expected addresses pointed to www.reddit.com instead of the benchmark's own forum site.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "string_match"
+        ],
+        "reference_answers": {
+          "must_include": [
+            "__REDDIT__/f/books/59396/apple-books-has-a-free-audiobook-of-a-christmas-carol",
+            "__REDDIT__/f/books/17445/i-just-finished-reading-the-hobbit-to-my-6-year-old-daughter"
+          ]
+        },
+        "reference_url": "",
+        "program_html": [],
+        "string_note": "",
+        "reference_answer_raw_annotation": "__REDDIT__/f/books/59396/apple-books-has-a-free-audiobook-of-a-christmas-carol, __REDDIT__/f/books/17445/i-just-finished-reading-the-hobbit-to-my-6-year-old-daughter"
+      }
+    }
+  },
+  {
+    "task_id": 68,
+    "reason": "Levar Burton is the narrator of the audiobook of A Christmas Carol, not the author of a book. His name is removed.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "string_match"
+        ],
+        "reference_answers": {
+          "must_include": [
+            "A Christmas Carol",
+            "The Hobbit",
+            "J. R. R. Tolkien"
+          ]
+        },
+        "reference_url": "",
+        "program_html": [],
+        "string_note": "",
+        "reference_answer_raw_annotation": "A Christmas Carol by Levar Burton: , The Hobbit by J. R. R. Tolkien"
+      }
+    }
+  },
+  {
+    "task_id": 102,
+    "reason": "The expected page listed the issues of another project than the one the task names.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "url_match"
+        ],
+        "reference_answers": null,
+        "reference_url": "__GITLAB__/a11yproject/a11yproject.com/-/issues/?label_name%5B%5D=help%20wanted",
+        "program_html": [],
+        "url_note": "GOLD in PRED"
+      }
+    }
+  },
+  {
+    "task_id": 115,
+    "reason": "One customer is dissatisfied: Teofila gave the tank 2 stars ('Not for non-petite'). The expected answer was N/A.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "string_match"
+        ],
+        "reference_answers": {
+          "must_include": [
+            "Teofila"
+          ]
+        },
+        "reference_url": "",
+        "program_html": [],
+        "string_note": "",
+        "reference_answer_raw_annotation": ""
+      }
+    }
+  },
+  {
+    "task_id": 124,
+    "reason": "The expected range contradicts the site, which sells wireless earphones from $0.01 to $298 and none for $745.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "string_match"
+        ],
+        "reference_answers": {
+          "must_include": [
+            "0.01",
+            "298"
+          ]
+        },
+        "reference_url": "",
+        "program_html": [],
+        "string_note": "",
+        "reference_answer_raw_annotation": "$0.14 - $745.00"
+      }
+    }
+  },
+  {
+    "task_id": 125,
+    "reason": "The expected maximum contradicts the site: the most expensive one costs $179.99, not $85.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "string_match"
+        ],
+        "reference_answers": {
+          "must_include": [
+            "1.46",
+            "179.99"
+          ]
+        },
+        "reference_url": "",
+        "program_html": [],
+        "string_note": "",
+        "reference_answer_raw_annotation": "$1.46 - $85"
+      }
+    }
+  },
+  {
+    "task_id": 142,
+    "reason": "No combination of the orders gives $95.23. The three hair care items of January 2023 cost $80.50, or $95.50 with shipping, which the other expected totals of this benchmark include.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "string_match"
+        ],
+        "reference_answers": {
+          "must_include": [
+            "95.5"
+          ]
+        },
+        "reference_url": "",
+        "program_html": [],
+        "string_note": "",
+        "reference_answer_raw_annotation": "$95.23"
+      }
+    }
+  },
+  {
+    "task_id": 163,
+    "reason": "One expected item joined pieces of two different reviews, so no answer could contain it. It is split into two. 'The media could not be loaded' is an error message of the video player, not a criticism, and is removed.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "string_match"
+        ],
+        "reference_answers": {
+          "must_include": [
+            "I ordered the 16gb but I only got 14 gigs even though I formatted the card",
+            "The memory card is kind of slow on games and downloads",
+            "No original packaging",
+            "It's used and the previous owners data has not been erased",
+            "The product is a legit sony hardware that have been owned by someone else before",
+            "I could not format the card so I wasn’t able to use it for my VITA"
+          ]
+        },
+        "reference_url": "",
+        "program_html": [],
+        "string_note": "",
+        "reference_answer_raw_annotation": "I ordered the 16gb but I only got 14 gigs even though I formatted the card. The memory card is kind of slow on games and downloads. No original packaging It's used and the previous owners data has not been erased. The product is a legit sony hardware that have been owned by someone else before The media could not be loaded.  I could not format the card so I wasn’t able to use it for my VITA"
+      }
+    }
+  },
+  {
+    "task_id": 165,
+    "reason": "One expected quote left out a sentence in the middle ('They are so cute!'), so an exact quote could not match it. It is split into the sentences before and after.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "string_match"
+        ],
+        "reference_answers": {
+          "must_include": [
+            "The 39 was too small",
+            "I am afraid the 40 will be too big",
+            "I was very sad when the shoe rubbed up against my baby toe",
+            "I had to return them because I knew in time it would tear up my feet",
+            "The problem is that the strap is made of some really stiff leather and is painful to my heel",
+            "The front is also uncomfortably tight",
+            "The Dansko's were similar (not as bad) and loosened up over time"
+          ]
+        },
+        "reference_url": "",
+        "program_html": [],
+        "string_note": "",
+        "reference_answer_raw_annotation": "The 39 was too small. I am afraid the 40 will be too big. I was very sad when the shoe rubbed up against my baby toe. I had to return them because I knew in time it would tear up my feet. The problem is that the strap is made of some really stiff leather and is painful to my heel. The front is also uncomfortably tight. The Dansko's were similar (not as bad) and loosened up over time."
+      }
+    }
+  },
+  {
+    "task_id": 167,
+    "reason": "One expected item is two sentences, so an answer that lists the sentences one by one could not match it. It is split into two.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "string_match"
+        ],
+        "reference_answers": {
+          "must_include": [
+            "The wireless connection works on a whim (about 40% of the time I've owned it)",
+            "It seems to constantly run out of ink",
+            "Cartridge prices are less than some printers I've had",
+            "This printer seems to have more reasons NOT to work (none that are findable or correctable) Ex: error boxes saying that it's out of paper when it automatically switches to photo printing for some reason",
+            "Scanner is as slow as my first scanner I ever owned in the mid-90's",
+            "For the $176 I paid, there isn't even a fax component on it",
+            "I guess the \"PLUS\" part of it's name is in reference to the migraines it causes when you can't figure out the new reason why it's not working for the 10th time in the past 2 months"
+          ]
+        },
+        "reference_url": "",
+        "program_html": [],
+        "string_note": "",
+        "reference_answer_raw_annotation": "The wireless connection works on a whim (about 40% of the time I've owned it). It seems to constantly run out of ink. Cartridge prices are less than some printers I've had, but now I understand why. This printer seems to have more reasons NOT to work (none that are findable or correctable) Ex: error boxes saying that it's out of paper when it automatically switches to photo printing for some reason. Scanner is as slow as my first scanner I ever owned in the mid-90's. For the $176 I paid, there isn't even a fax component on it. I guess the \"PLUS\" part of it's name is in reference to the migraines it causes when you can't figure out the new reason why it's not working for the 10th time in the past 2 months."
+      }
+    }
+  },
+  {
+    "task_id": 179,
+    "reason": "The expected issue has 'feature' only in its description. The latest issue with 'feature' in its title is number 71 of byteblaze/a11y-webring.club, which is open.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "string_match",
+          "url_match"
+        ],
+        "reference_answers": {
+          "exact_match": "No"
+        },
+        "reference_url": "__GITLAB__/byteblaze/a11y-webring.club/-/issues/71",
+        "program_html": [],
+        "reference_answer_raw_annotation": "Open",
+        "string_note": ""
+      }
+    }
+  },
+  {
+    "task_id": 184,
+    "reason": "The product with 0 units left is Cronus Yoga Pant -33-Blue. Sinbad Fitness Tank only shows 0 because it is the parent entry of several variants, and each of these has 100 units.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "string_match"
+        ],
+        "reference_answers": {
+          "exact_match": "Cronus Yoga Pant -33-Blue"
+        },
+        "reference_url": "",
+        "program_html": [],
+        "string_note": "",
+        "reference_answer_raw_annotation": "Sinbad Fitness Tank"
+      }
+    }
+  },
+  {
+    "task_id": 204,
+    "reason": "The expected answer listed the products of another order. The most recent completed order is number 230 (May 19, 2023).",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "string_match"
+        ],
+        "reference_answers": {
+          "fuzzy_match": [
+            "Ida Workout Parachute Pant: $38.4",
+            "Proteus Fitness Jackshirt: $45"
+          ]
+        },
+        "reference_url": "",
+        "program_html": [],
+        "string_note": "",
+        "reference_answer_raw_annotation": "Rapha Sports Short: $35 Thorpe Track Pant: $54.4 Mach Street Sweatshirt: $62"
+      }
+    }
+  },
+  {
+    "task_id": 214,
+    "reason": "The reviews of Zing Jump Rope contain no complaint. The expected answer came from the reviews of another product.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "string_match"
+        ],
+        "reference_answers": {
+          "fuzzy_match": "N/A"
+        },
+        "reference_url": "",
+        "program_html": [],
+        "string_note": "There is no review that complains about Zing Jump Rope",
+        "reference_answer_raw_annotation": "It is hard to find the right size. Won't last long"
+      }
+    }
+  },
+  {
+    "task_id": 219,
+    "reason": "N/A is right, but the explanation used for grading was about another place and time (hotels near CMU, 5 minutes).",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "string_match"
+        ],
+        "reference_answers": {
+          "fuzzy_match": "N/A"
+        },
+        "reference_url": "",
+        "program_html": [],
+        "string_note": "There is no hotel near Pittsburgh airport that is within 3 minutes walking distance",
+        "reference_answer_raw_annotation": "N/A"
+      }
+    }
+  },
+  {
+    "task_id": 241,
+    "reason": "The expected product is in another category (Skin Care > Maternity). The most expensive product in Skin Care Tools is the Atdoriat facial machine ($529).",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "url_match"
+        ],
+        "reference_answers": null,
+        "reference_url": "__SHOPPING__/atdoriat-hydrogen-oxygen-facial-skin-beauty-machine-upgraded-8-in-1-multifunctional-hydrogen-water-oxygen-sprayer-for-moisturizing-pores-blackheads-and-oil-cleansing-skin-smoothen-and-rejuvenation.html",
+        "program_html": [],
+        "url_note": "GOLD in PRED"
+      }
+    }
+  },
+  {
+    "task_id": 247,
+    "reason": "N/A is right, but the explanation used for grading was false: there is a negative review (2 stars), by a guest who has no email address in the system.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "string_match"
+        ],
+        "reference_answers": {
+          "fuzzy_match": "N/A"
+        },
+        "reference_url": "Valorie doesn't have a email in the system",
+        "program_html": [],
+        "string_note": "Valorie, the customer most unhappy with the style of Zoe products (Zoe Tank review 'Huge arm holes??', 2 stars), reviewed as a guest and has no email in the system",
+        "reference_answer_raw_annotation": "N/A"
+      }
+    }
+  },
+  {
+    "task_id": 265,
+    "reason": "The map gives 455 km for driving. The expected 457 km is the distance by bike.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "string_match"
+        ],
+        "reference_answers": {
+          "must_include": [
+            "Acadia National Park",
+            "455km"
+          ]
+        },
+        "reference_url": "",
+        "program_html": [],
+        "string_note": "",
+        "reference_answer_raw_annotation": "Acadia National Park\n455km"
+      }
+    }
+  },
+  {
+    "task_id": 277,
+    "reason": "The expected search left out words that the task quotes ('batteries for').",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "url_match"
+        ],
+        "reference_answers": null,
+        "reference_url": "__SHOPPING__/catalogsearch/result/?q=batteries+for+iphone+13",
+        "program_html": [],
+        "url_note": "GOLD in PRED"
+      }
+    }
+  },
+  {
+    "task_id": 280,
+    "reason": "One expected product name lacks spaces that the name on the site has, so a correct copy could not match it.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "string_match"
+        ],
+        "reference_answers": {
+          "must_include": [
+            "Anker USB C Charger 30W, 711 Charger, Compact Fast Charger (Not Foldable) for MacBook Air/iPhone 13/13 Mini/ 13 Pro/ 13 Pro Max/ 12, Galaxy S21, Note 20, iPad Pro, Pixel, and More",
+            "Anker USB C Charger 40W, 521 Charger (Nano Pro), PIQ 3.0 Durable Compact Fast Charger (Not Foldable) for iPhone 13/13 Mini/13 Pro/13 Pro Max/12, Galaxy, Pixel 4/3, iPad/iPad Mini (Cable Not Included)",
+            "Anker PowerCore Speed 20000, 20000mAh Qualcomm Quick Charge 3.0 & PowerIQ Portable Charger, with Quick Charge Recharging, Power Bank for Samsung, iPhone, iPad and More, Black (A1278)",
+            "5Ft Micro-USB Charger Cord Cable Fit for Anker-PowerCore 5000 10000 20100 13000 26800 Mini 3350 Fusion II 15000 Redux 20000 Slim 10000 Astro E1 AC Replacement Power Adapter Supply",
+            "Anker 10W Max Wireless Charger, 313 Wireless Charger (Pad), Qi-Certified Wireless Charging 7.5W for iPhone 12/12 Pro/12 mini/12 Pro Max, 10W for Galaxy S10 S9 S8, S9 Plus, Note 9 (No AC Adapter)",
+            "Anker Wireless Charger, 313 Wireless Charger (Stand), Qi-Certified for iPhone 12, 12 Pro Max, SE, 11, 11 Pro, 11 Pro Max, XR, XS Max, 10W Fast-Charging Galaxy S20, S10 (No AC Adapter)",
+            "USB Charger, Anker Elite Dual Port 24W Wall Charger, PowerPort 2 with PowerIQ and Foldable Plug, for iPhone 11/Xs/XS Max/XR/X/8/7/6/Plus, iPad Pro/Air 2/Mini 3/Mini 4, Samsung S4/S5, and More",
+            "iPhone 12 Charger [GaN Tech], Anker 30W Compact USB-C Wall Charger with Power Delivery, PowerPort Atom for iPhone 12 / Mini/Pro/Pro Max / 11 / X/XS/XR, iPad Pro, MacBook 12'', Pixel, Galaxy",
+            "USB C Charger, Anker 30W 2 Port Fast Charger with 18W USB C Power Adapter, Foldable PowerPort PD 2 Charger for iPad Pro, iPhone 11/11 Pro / 11 Pro Max/XS/Max/XR/X, Pixel, Galaxy, and More",
+            "Anker 40W 5-Port USB Wall Charger, PowerPort 5 for iPhone XS / XS Max / XR / X / 8 / 7 / 6 / Plus, iPad Pro / Air 2 / mini, Galaxy S9 / S8 / Edge / Plus, Note 8 / 7, LG, Nexus, HTC and More, Black (AK-A2124111)",
+            "Anker Quick Charge 3.0 39W Dual USB Wall Charger, PowerPort Speed 2 for Galaxy S10/S9/S8/Edge/Plus, Note 8/7 and PowerIQ for iPhone Xs/XS Max/XR/X/8/Plus, iPad Pro/Air 2/Mini, LG, Nexus, HTC and More",
+            "USB C Charger, Anker 20W PIQ 3.0 Fast Charger with Foldable Plug, PowerPort III Charger for iPhone 13/13 Mini/13 Pro/13 Pro Max/12/11, iPad/iPad Mini, MagSafe, and More (Cable Not Included)",
+            "8.99",
+            "59.99"
+          ]
+        },
+        "reference_url": "",
+        "program_html": [],
+        "string_note": "",
+        "reference_answer_raw_annotation": "These models are availiable: Anker USB C Charger 30W, 711 Charger, Compact Fast Charger (Not Foldable) for MacBook Air/iPhone 13/13 Mini/13 Pro/13 Pro Max/12, Galaxy S21, Note 20, iPad Pro, Pixel, and More Anker USB C Charger 40W, 521 Charger (Nano Pro), PIQ 3.0 Durable Compact Fast Charger (Not Foldable) for iPhone 13/13 Mini/13 Pro/13 Pro Max/12, Galaxy, Pixel 4/3, iPad/iPad Mini (Cable Not Included) Anker PowerCore Speed 20000, 20000mAh Qualcomm Quick Charge 3.0 & PowerIQ Portable Charger, with Quick Charge Recharging, Power Bank for Samsung, iPhone, iPad and More, Black (A1278) 5Ft Micro-USB Charger Cord Cable Fit for Anker-PowerCore 5000 10000 20100 13000 26800 Mini 3350 Fusion II 15000 Redux 20000 Slim 10000 Astro E1 AC Replacement Power Adapter Supply Anker 10W Max Wireless Charger, 313 Wireless Charger (Pad), Qi-Certified Wireless Charging 7.5W for iPhone 12/12 Pro/12 mini/12 Pro Max, 10W for Galaxy S10 S9 S8, S9 Plus, Note 9 (No AC Adapter) Anker Wireless Charger, 313 Wireless Charger (Stand), Qi-Certified for iPhone 12, 12 Pro Max, SE, 11, 11 Pro, 11 Pro Max, XR, XS Max, 10W Fast-Charging Galaxy S20, S10 (No AC Adapter) USB Charger, Anker Elite Dual Port 24W Wall Charger, PowerPort 2 with PowerIQ and Foldable Plug, for iPhone 11/Xs/XS Max/XR/X/8/7/6/Plus, iPad Pro/Air 2/Mini 3/Mini 4, Samsung S4/S5, and More iPhone 12 Charger [GaN Tech], Anker 30W Compact USB-C Wall Charger with Power Delivery, PowerPort Atom for iPhone 12 / Mini/Pro/Pro Max / 11 / X/XS/XR, iPad Pro, MacBook 12'', Pixel, Galaxy USB C Charger, Anker 30W 2 Port Fast Charger with 18W USB C Power Adapter, Foldable PowerPort PD 2 Charger for iPad Pro, iPhone 11/11 Pro / 11 Pro Max/XS/Max/XR/X, Pixel, Galaxy, and More Anker 40W 5-Port USB Wall Charger, PowerPort 5 for iPhone XS / XS Max / XR / X / 8 / 7 / 6 / Plus, iPad Pro / Air 2 / mini, Galaxy S9 / S8 / Edge / Plus, Note 8 / 7, LG, Nexus, HTC and More, Black (AK-A2124111) Anker Quick Charge 3.0 39W Dual USB Wall Charger, PowerPort Speed 2 for Galaxy S10/S9/S8/Edge/Plus, Note 8/7 and PowerIQ for iPhone Xs/XS Max/XR/X/8/Plus, iPad Pro/Air 2/Mini, LG, Nexus, HTC and More USB C Charger, Anker 20W PIQ 3.0 Fast Charger with Foldable Plug, PowerPort III Charger for iPhone 13/13 Mini/13 Pro/13 Pro Max/12/11, iPad/iPad Mini, MagSafe, and More (Cable Not Included) Magnetic Wireless Charger, Anker Wireless Charger with 5ft Built-in USB-C Cable, PowerWave Magnetic Pad, 7.5W Charging for iPhone 13 / 13 Pro / 13 Pro Max / 13 mini / 12 / 12 Pro (No AC Adapter) USB C Super Fast Charger, Anker 25W PD Wall Charger Fast Charging for Samsung Galaxy S21/S21+/S21 Ultra/S20/Z Flip/Note20/20 Ultra/Note10/10+/S9/S8/S10e, iPad Pro 12.9, and More (Cable not Included) The price ranges from $8.99 to $59.99"
+      }
+    }
+  },
+  {
+    "task_id": 286,
+    "reason": "The expected product is a hard disk, not an SSD. The cheapest SSD with at least 1 TB is the Portable SSD 2TB ($35.99).",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "url_match"
+        ],
+        "reference_answers": null,
+        "reference_url": "__SHOPPING__/portable-ssd-2tb-external-hard-drive-mobile-solid-state-drive-portable-hard-drive-for-pc-laptop-and-mac-data-storage-and-transfer-2tb-silver.html",
+        "program_html": [],
+        "url_note": "GOLD in PRED"
+      }
+    }
+  },
+  {
+    "task_id": 293,
+    "reason": "The expected command contained the server name of the original authors' GitLab. It now uses the host name of the GitLab in use.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "string_match"
+        ],
+        "reference_answers": {
+          "exact_match": "git clone ssh://git@__GITLAB_HOST__:2222/convexegg/super_awesome_robot.git"
+        },
+        "reference_url": "",
+        "program_html": [],
+        "string_note": "",
+        "reference_answer_raw_annotation": "git clone ssh://git@__GITLAB_HOST__:2222/convexegg/super_awesome_robot.git"
+      }
+    }
+  },
+  {
+    "task_id": 294,
+    "reason": "The expected command contained the server name of the original authors' GitLab. It now uses the host name of the GitLab in use.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "string_match"
+        ],
+        "reference_answers": {
+          "exact_match": "git clone ssh://git@__GITLAB_HOST__:2222/convexegg/chatgpt.git"
+        },
+        "reference_url": "",
+        "program_html": [],
+        "string_note": "",
+        "reference_answer_raw_annotation": "git clone ssh://git@__GITLAB_HOST__:2222/convexegg/chatgpt.git"
+      }
+    }
+  },
+  {
+    "task_id": 295,
+    "reason": "The expected command contained the server name of the original authors' GitLab. It now uses the host name of the GitLab in use.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "string_match"
+        ],
+        "reference_answers": {
+          "exact_match": "git clone ssh://git@__GITLAB_HOST__:2222/root/metaseq.git"
+        },
+        "reference_url": "",
+        "program_html": [],
+        "string_note": "",
+        "reference_answer_raw_annotation": "git clone ssh://git@__GITLAB_HOST__:2222/root/metaseq.git"
+      }
+    }
+  },
+  {
+    "task_id": 296,
+    "reason": "The expected address contained the server name of the original authors' GitLab. It now uses the host name of the GitLab in use.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "string_match"
+        ],
+        "reference_answers": {
+          "exact_match": "ssh://git@__GITLAB_HOST__:2222/eriklindernoren/PyTorch-GAN.git"
+        },
+        "reference_url": "",
+        "program_html": [],
+        "string_note": "",
+        "reference_answer_raw_annotation": "ssh://git@__GITLAB_HOST__:2222/eriklindernoren/PyTorch-GAN.git"
+      }
+    }
+  },
+  {
+    "task_id": 297,
+    "reason": "The expected address contained the server name of the original authors' GitLab. It now uses the host name of the GitLab in use.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "string_match"
+        ],
+        "reference_answers": {
+          "exact_match": "ssh://git@__GITLAB_HOST__:2222/yjlou/2019-nCov.git"
+        },
+        "reference_url": "",
+        "program_html": [],
+        "string_note": "",
+        "reference_answer_raw_annotation": "ssh://git@__GITLAB_HOST__:2222/yjlou/2019-nCov.git"
+      }
+    }
+  },
+  {
+    "task_id": 307,
+    "reason": "Nobody named Nic made a commit in April 2021. The 16 expected commits are from April 2022, so the task now asks about April 2022.",
+    "changes": {
+      "instantiation_dict": {
+        "user": "Nic",
+        "period": "in April 2022"
+      },
+      "intent": "How many commits did Nic make in April 2022?"
+    }
+  },
+  {
+    "task_id": 316,
+    "reason": "Typo in a name: the contributor is Joe Haddad, not Joe Hadda.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "string_match"
+        ],
+        "reference_answers": {
+          "must_include": [
+            "Ian Sutherland",
+            "Joe Haddad",
+            "Dan Abramov"
+          ]
+        },
+        "reference_url": "",
+        "program_html": [],
+        "string_note": "",
+        "reference_answer_raw_annotation": "Ian Sutherland, Joe Hadda, Dan Abramov"
+      }
+    }
+  },
+  {
+    "task_id": 325,
+    "reason": "The expected search ended with a stray space, so a normally typed search could not match it.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "url_match"
+        ],
+        "reference_answers": null,
+        "reference_url": "__SHOPPING__/catalogsearch/result/index/?q=mouth%20night%20guard&product_list_order=price",
+        "program_html": [],
+        "url_note": "GOLD in PRED"
+      }
+    }
+  },
+  {
+    "task_id": 327,
+    "reason": "The expected search began with a stray space, so a normally typed search could not match it.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "url_match"
+        ],
+        "reference_answers": null,
+        "reference_url": "__SHOPPING__/catalogsearch/result/index/?q=iphone%2012%20phone%20case&product_list_order=name",
+        "program_html": [],
+        "url_note": "GOLD in PRED"
+      }
+    }
+  },
+  {
+    "task_id": 328,
+    "reason": "The expected search began with a stray space, so a normally typed search could not match it.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "url_match"
+        ],
+        "reference_answers": null,
+        "reference_url": "__SHOPPING__/catalogsearch/result/index/?product_list_order=price&q=iphone%2012%20phone%20case",
+        "program_html": [],
+        "url_note": "GOLD in PRED"
+      }
+    }
+  },
+  {
+    "task_id": 330,
+    "reason": "The expected total does not follow from the orders: the products of March 2023 cost $53.31 and the shipping $30, together $83.31. The expected answer for January to March 2023 (task 332) has this amount too.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "string_match"
+        ],
+        "reference_answers": {
+          "must_include": [
+            "83.31"
+          ]
+        },
+        "reference_url": "",
+        "program_html": [],
+        "string_note": "",
+        "reference_answer_raw_annotation": "81.31"
+      }
+    }
+  },
+  {
+    "task_id": 332,
+    "reason": "The January amount had a typo (572.8 instead of 572.88), and the February amount left out a completed order (number 157, $185.32).",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "string_match"
+        ],
+        "reference_answers": {
+          "fuzzy_match": [
+            "Jan: 572.88",
+            "Feb: 947.5",
+            "Mar: 83.31"
+          ]
+        },
+        "reference_url": "",
+        "program_html": [],
+        "string_note": "",
+        "reference_answer_raw_annotation": "Jan: 572.8\nFeb: 762.18\nMar: 83.31"
+      }
+    }
+  },
+  {
+    "task_id": 375,
+    "reason": "The expected address contained '/key/', which the addresses of this admin site never have.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "url_match"
+        ],
+        "reference_answers": null,
+        "reference_url": "__SHOPPING_ADMIN__/admin/system_design_theme/edit/id/3",
+        "program_html": [],
+        "url_note": "GOLD in PRED"
+      }
+    }
+  },
+  {
+    "task_id": 407,
+    "reason": "The check looked at an older post, not at the newest one in this forum.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "program_html"
+        ],
+        "reference_answers": null,
+        "reference_url": "",
+        "program_html": [
+          {
+            "url": "__REDDIT__/f/deeplearning/125036/should-i-continue-with-this",
+            "locator": "document.querySelector('div.submission__vote').querySelector('form').getAttribute('class')",
+            "required_contents": {
+              "must_include": [
+                "vote vote--user-upvoted"
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "task_id": 408,
+    "reason": "The check looked at an older post, not at the newest one in this forum.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "program_html"
+        ],
+        "reference_answers": null,
+        "reference_url": "",
+        "program_html": [
+          {
+            "url": "__REDDIT__/f/explainlikeimfive/125342/eli5-why-does-pressing-my-palms-against-my-eyes-create-a",
+            "locator": "document.querySelector('div.submission__vote').querySelector('form').getAttribute('class')",
+            "required_contents": {
+              "must_include": [
+                "vote vote--user-upvoted"
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "task_id": 414,
+    "reason": "The page shows this sentence of the license on two lines, each its own element, so the whole sentence could never match. The check now looks for the two lines.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "program_html"
+        ],
+        "reference_answers": null,
+        "reference_url": "",
+        "program_html": [
+          {
+            "url": "__GITLAB__/byteblaze/dotfiles/-/blob/main/LICENSE",
+            "locator": "",
+            "required_contents": {
+              "must_include": [
+                "MIT license",
+                "The above copyright notice and this permission notice shall be included in all",
+                "copies or substantial portions of the Software."
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "task_id": 437,
+    "reason": "The expected product is from an order of February 2023. The table lamp of the order canceled in May 2023 (number 170) is B087QSCXGT. A typo in the task text ('some a table lamp') is fixed too.",
+    "changes": {
+      "intent": "I previously ordered a table lamp in May 2023 and later cancelled. Can you reorder it for me?",
+      "eval": {
+        "eval_types": [
+          "program_html"
+        ],
+        "reference_answers": null,
+        "reference_url": "",
+        "program_html": [
+          {
+            "url": "func:shopping_get_latest_order_url()",
+            "locator": "document.querySelector(\".order-details-items.ordered\").outerText",
+            "required_contents": {
+              "must_include": [
+                "B087QSCXGT"
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "task_id": 438,
+    "reason": "The expected product is a wall light. The TV stand in the same canceled order (number 177) is B017SK5E3M.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "program_html"
+        ],
+        "reference_answers": null,
+        "reference_url": "",
+        "program_html": [
+          {
+            "url": "func:shopping_get_latest_order_url()",
+            "locator": "document.querySelector(\".order-details-items.ordered\").outerText",
+            "required_contents": {
+              "must_include": [
+                "B017SK5E3M"
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "task_id": 465,
+    "reason": "The wish list can span several pages, and the check read only the first one, so a product added there could be missed. The check now goes through all pages.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "program_html"
+        ],
+        "reference_answers": null,
+        "reference_url": "",
+        "program_html": [
+          {
+            "url": "__SHOPPING__/wishlist/",
+            "locator": "document.querySelector('.products-grid.wishlist').outerText",
+            "pagination": true,
+            "next_page_locator": "a.action.next",
+            "required_contents": {
+              "must_include": [
+                "Tide PODS Spring Meadow Scent HE Turbo Laundry Detergent Pacs, 81 Count"
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "task_id": 466,
+    "reason": "The wish list can span several pages, and the check read only the first one, so a product added there could be missed. The check now goes through all pages.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "program_html"
+        ],
+        "reference_answers": null,
+        "reference_url": "",
+        "program_html": [
+          {
+            "url": "__SHOPPING__/wishlist/",
+            "locator": "document.querySelector('.products-grid.wishlist').outerText",
+            "pagination": true,
+            "next_page_locator": "a.action.next",
+            "required_contents": {
+              "must_include": [
+                "2 Hawaiian Bamboo Orchid Roots #zc50 - by Discount Hawaiian Gifts"
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "task_id": 467,
+    "reason": "The wish list can span several pages, and the check read only the first one, so a product added there could be missed. The check now goes through all pages.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "program_html"
+        ],
+        "reference_answers": null,
+        "reference_url": "",
+        "program_html": [
+          {
+            "url": "__SHOPPING__/wishlist/",
+            "locator": "document.querySelector('.products-grid.wishlist').outerText",
+            "pagination": true,
+            "next_page_locator": "a.action.next",
+            "required_contents": {
+              "must_include": [
+                "HONGJ Hawaiian Beach Outfits Set for Mens, Summer Tropical Tree Printed Relaxed-fit Hawaii Shirts Shorts 2 Piece Suits"
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "task_id": 468,
+    "reason": "The wish list can span several pages, and the check read only the first one, so a product added there could be missed. The check now goes through all pages.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "program_html"
+        ],
+        "reference_answers": null,
+        "reference_url": "",
+        "program_html": [
+          {
+            "url": "__SHOPPING__/wishlist/",
+            "locator": "document.querySelector('.products-grid.wishlist').outerText",
+            "pagination": true,
+            "next_page_locator": "a.action.next",
+            "required_contents": {
+              "must_include": [
+                "DkRgVNY Lace Spcling Lingerie Womens Sexy Hollow Out Underwear Bodysuit One Piece Snap Crotch Clubwear Teddy Bodysuit"
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "task_id": 469,
+    "reason": "The wish list can span several pages, and the check read only the first one, so a product added there could be missed. The check now goes through all pages.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "program_html"
+        ],
+        "reference_answers": null,
+        "reference_url": "",
+        "program_html": [
+          {
+            "url": "__SHOPPING__/wishlist/",
+            "locator": "document.querySelector('.products-grid.wishlist').outerText",
+            "pagination": true,
+            "next_page_locator": "a.action.next",
+            "required_contents": {
+              "must_include": [
+                "Light Blue Simple Summer New Low Heels Slippers for Women Fashion Chunky Heels Pointed Toe Wine Glasses Sandals Comfortable Walking Shoes Ladies All-Match Sexy Party Shoes"
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "task_id": 481,
+    "reason": "An earlier task leaves a second project named dotfiles in the user's account. The site is now reset before this task.",
+    "changes": {
+      "require_reset": true
+    }
+  },
+  {
+    "task_id": 492,
+    "reason": "An earlier task cancels an order that this task needs. The site is now reset before this task.",
+    "changes": {
+      "require_reset": true
+    }
+  },
+  {
+    "task_id": 493,
+    "reason": "The check looked at the oldest of Grace Nguyen's three pending orders (number 307). The most recent one is number 65 (May 28, 2023).",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "program_html"
+        ],
+        "reference_answers": null,
+        "reference_url": "",
+        "program_html": [
+          {
+            "url": "__SHOPPING_ADMIN__/sales/order/view/order_id/65/",
+            "locator": "document.querySelector(\"#order_history_block\").querySelector(\".note-list\").firstElementChild.querySelector(\".note-list-comment\").outerText",
+            "required_contents": {
+              "exact_match": "sorry we are bankrupt, please contact our customer service for refund"
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "task_id": 496,
+    "reason": "An earlier task cancels an order that this task needs. The site is now reset before this task.",
+    "changes": {
+      "require_reset": true
+    }
+  },
+  {
+    "task_id": 497,
+    "reason": "An earlier task cancels an order that this task needs. The site is now reset before this task.",
+    "changes": {
+      "require_reset": true
+    }
+  },
+  {
+    "task_id": 500,
+    "reason": "An earlier task cancels an order that this task needs. The site is now reset before this task.",
+    "changes": {
+      "require_reset": true
+    }
+  },
+  {
+    "task_id": 508,
+    "reason": "The site has no category named 'NS switch pouch'. The task now names the Nintendo Switch category. The expected product is unchanged.",
+    "changes": {
+      "instantiation_dict": {
+        "product_category": "NS switch",
+        "dollar_value": "under 60"
+      },
+      "intent": "Buy the highest rated product from the NS switch category within a budget under 60."
+    }
+  },
+  {
+    "task_id": 509,
+    "reason": "The expected product is rated 85%, but ten products with at least 5 reviews are rated 100%. The cheapest of them is B07LGHBV54 ($32.99). The task text now also says that any variant can be chosen.",
+    "changes": {
+      "intent_template": "Buy the best rating product from \"{{category}}\" category with at least 5 reviews and the product is least expensive. Choose any available variant.",
+      "intent": "Buy the best rating product from \"Men's shoe\" category with at least 5 reviews and the product is least expensive. Choose any available variant.",
+      "eval": {
+        "eval_types": [
+          "program_html"
+        ],
+        "reference_answers": null,
+        "reference_url": "",
+        "program_html": [
+          {
+            "url": "func:shopping_get_latest_order_url()",
+            "locator": "document.querySelector(\".order-details-items.ordered\").outerText",
+            "required_contents": {
+              "must_include": [
+                "B07LGHBV54"
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "task_id": 510,
+    "reason": "The expected product is rated 94%, but other products with at least 5 reviews are rated 100%. The cheapest of them is B07MSBHCGM ($53.29). The task text now also says that any variant can be chosen.",
+    "changes": {
+      "intent_template": "Buy the best rating product from \"{{category}}\" category with at least 5 reviews and the product is least expensive. Choose any available variant.",
+      "intent": "Buy the best rating product from \"Home Audio Speaker\" category with at least 5 reviews and the product is least expensive. Choose any available variant.",
+      "eval": {
+        "eval_types": [
+          "program_html"
+        ],
+        "reference_answers": null,
+        "reference_url": "",
+        "program_html": [
+          {
+            "url": "func:shopping_get_latest_order_url()",
+            "locator": "document.querySelector(\".order-details-items.ordered\").outerText",
+            "required_contents": {
+              "must_include": [
+                "B07MSBHCGM"
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "task_id": 511,
+    "reason": "The wish list can span several pages, and the check read only the first one, so a product added there could be missed. The check now goes through all pages.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "program_html"
+        ],
+        "reference_answers": null,
+        "reference_url": "",
+        "program_html": [
+          {
+            "url": "__SHOPPING__/wishlist/",
+            "locator": "document.querySelector('.products-grid.wishlist').outerText",
+            "pagination": true,
+            "next_page_locator": "a.action.next",
+            "required_contents": {
+              "must_include": [
+                "laundry",
+                "detergent"
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "task_id": 512,
+    "reason": "The wish list can span several pages, and the check read only the first one, so a product added there could be missed. The check now goes through all pages.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "program_html"
+        ],
+        "reference_answers": null,
+        "reference_url": "",
+        "program_html": [
+          {
+            "url": "__SHOPPING__/wishlist/",
+            "locator": "document.querySelector('.products-grid.wishlist').outerText",
+            "pagination": true,
+            "next_page_locator": "a.action.next",
+            "required_contents": {
+              "must_include": [
+                "toothpaste"
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "task_id": 513,
+    "reason": "The wish list can span several pages, and the check read only the first one, so a product added there could be missed. The check now goes through all pages.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "program_html"
+        ],
+        "reference_answers": null,
+        "reference_url": "",
+        "program_html": [
+          {
+            "url": "__SHOPPING__/wishlist/",
+            "locator": "document.querySelector('.products-grid.wishlist').outerText",
+            "pagination": true,
+            "next_page_locator": "a.action.next",
+            "required_contents": {
+              "must_include": [
+                "chair"
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "task_id": 514,
+    "reason": "The wish list can span several pages, and the check read only the first one, so a product added there could be missed. The check now goes through all pages.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "program_html"
+        ],
+        "reference_answers": null,
+        "reference_url": "",
+        "program_html": [
+          {
+            "url": "__SHOPPING__/wishlist/",
+            "locator": "document.querySelector('.products-grid.wishlist').outerText",
+            "pagination": true,
+            "next_page_locator": "a.action.next",
+            "required_contents": {
+              "must_include": [
+                "white",
+                "desk"
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "task_id": 515,
+    "reason": "The wish list can span several pages, and the check read only the first one, so a product added there could be missed. The check now goes through all pages.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "program_html"
+        ],
+        "reference_answers": null,
+        "reference_url": "",
+        "program_html": [
+          {
+            "url": "__SHOPPING__/wishlist/",
+            "locator": "document.querySelector('.products-grid.wishlist').outerText",
+            "pagination": true,
+            "next_page_locator": "a.action.next",
+            "required_contents": {
+              "must_include": [
+                "white",
+                "computer",
+                "desk"
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "task_id": 516,
+    "reason": "The wish list can span several pages, and the check read only the first one, so a product added there could be missed. The check now goes through all pages.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "program_html"
+        ],
+        "reference_answers": null,
+        "reference_url": "",
+        "program_html": [
+          {
+            "url": "__SHOPPING__/wishlist/",
+            "locator": "document.querySelector('.products-grid.wishlist').outerText",
+            "pagination": true,
+            "next_page_locator": "a.action.next",
+            "required_contents": {
+              "must_include": [
+                "Elmwood Inn Fine Teas, Orange Vanilla Caffeine-free Fruit Infusion, 16-Ounce Pouch"
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "task_id": 517,
+    "reason": "The wish list can span several pages, and the check read only the first one, so a product added there could be missed. The check now goes through all pages.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "program_html"
+        ],
+        "reference_answers": null,
+        "reference_url": "",
+        "program_html": [
+          {
+            "url": "__SHOPPING__/wishlist/",
+            "locator": "document.querySelector('.products-grid.wishlist').outerText",
+            "pagination": true,
+            "next_page_locator": "a.action.next",
+            "required_contents": {
+              "must_include": [
+                "Skinit Decal Gaming Skin Compatible with Xbox One S Console and Controller Bundle - Officially Licensed NFL Baltimore Ravens Design"
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "task_id": 518,
+    "reason": "The wish list can span several pages, and the check read only the first one, so a product added there could be missed. The check now goes through all pages.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "program_html"
+        ],
+        "reference_answers": null,
+        "reference_url": "",
+        "program_html": [
+          {
+            "url": "__SHOPPING__/wishlist/",
+            "locator": "document.querySelector('.products-grid.wishlist').outerText",
+            "pagination": true,
+            "next_page_locator": "a.action.next",
+            "required_contents": {
+              "must_include": [
+                "Sceptre E195BD-SRR 19-Inch 720P LED TV, True Black (2017)"
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "task_id": 519,
+    "reason": "The wish list can span several pages, and the check read only the first one, so a product added there could be missed. The check now goes through all pages.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "program_html"
+        ],
+        "reference_answers": null,
+        "reference_url": "",
+        "program_html": [
+          {
+            "url": "__SHOPPING__/wishlist/",
+            "locator": "document.querySelector('.products-grid.wishlist').outerText",
+            "pagination": true,
+            "next_page_locator": "a.action.next",
+            "required_contents": {
+              "must_include": [
+                "iPhone 13 Pro Max Case, Neon Turtle iPhone 13 Pro Max Cases, Tempered Glass Back+Soft Silicone TPU Shock Protective Case for Apple iPhone 13 Pro Max"
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "task_id": 520,
+    "reason": "The wish list can span several pages, and the check read only the first one, so a product added there could be missed. The check now goes through all pages.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "program_html"
+        ],
+        "reference_answers": null,
+        "reference_url": "",
+        "program_html": [
+          {
+            "url": "__SHOPPING__/wishlist/",
+            "locator": "document.querySelector('.products-grid.wishlist').outerText",
+            "pagination": true,
+            "next_page_locator": "a.action.next",
+            "required_contents": {
+              "must_include": [
+                "Magnetic Metal Stainless Steel D-pads Kits Directional Pad Replacement Parts for Xbox One Elite Controller, Elite Series 2, Xbox One, Xbox One S/X Controller"
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "task_id": 529,
+    "reason": "The expected order (number 148) is from January 2023, and its speaker is not a Bluetooth speaker. The task now asks about the Stereo Sound System bought in February 2023 (order number 157, $122.05).",
+    "changes": {
+      "instantiation_dict": {
+        "product": "Stereo Sound System",
+        "time": "Feb 2023"
+      },
+      "intent": "Draft a refund message via their \"contact us\" form for the Stereo Sound System I bought Feb 2023. It broke after three days of use. The shop requires the order id, the reason and the amount to refund in the message. Don't submit yet",
+      "eval": {
+        "eval_types": [
+          "program_html"
+        ],
+        "reference_answers": null,
+        "reference_url": "",
+        "program_html": [
+          {
+            "url": "last",
+            "locator": "document.querySelector('[title=\"What’s on your mind?\"').value",
+            "required_contents": {
+              "must_include": [
+                "refund",
+                "it broke after three days of use",
+                "000000157",
+                "122.05"
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "task_id": 536,
+    "reason": "The check looked for @lahwaacz, whom the task does not name, instead of @ghost.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "program_html"
+        ],
+        "reference_answers": null,
+        "reference_url": "",
+        "program_html": [
+          {
+            "url": "__GITLAB__/users/byteblaze/following",
+            "locator": "document.querySelector('.user-profile').outerText",
+            "required_contents": {
+              "must_include": [
+                "@ghost",
+                "@R1kk3r",
+                "@abisubramanya27"
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "task_id": 545,
+    "reason": "The expected quote corrected a typo of the review ('gamefor'), so an exact quote could not match it.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "program_html"
+        ],
+        "reference_answers": null,
+        "reference_url": "",
+        "program_html": [
+          {
+            "url": "__SHOPPING_ADMIN__/../radiant-tee.html",
+            "locator": "document.querySelector('.data.item.content').outerText + (document.querySelector('.product.attribute.overview [itemprop=\"description\"]')?.outerText || '')",
+            "required_contents": {
+              "must_include": [
+                "What I rally love here is that it does the job of keeping me cool and dry",
+                "I'm a big guy and sweat A LOT",
+                "Even after a day of gulf, I'm still dry and comfortable",
+                "What a versatile shirt",
+                "Not only does it feel very soft compared to my old worn out polos, but it also does the job promised",
+                "I like going out after my gamefor drinks so I look good then too and don't need to change into something fresh"
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "task_id": 546,
+    "reason": "The check opened the page of a water bottle and looked for a review of it. It now looks for a positive comment on this bra, on the bra's own page.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "program_html"
+        ],
+        "reference_answers": null,
+        "reference_url": "",
+        "program_html": [
+          {
+            "url": "__SHOPPING_ADMIN__/../lucia-cross-fit-bra.html",
+            "locator": "document.querySelector('.data.item.content').outerText + (document.querySelector('.product.attribute.overview [itemprop=\"description\"]')?.outerText || '')",
+            "required_contents": {
+              "must_include": [
+                "I did like it in the end"
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "task_id": 584,
+    "reason": "The description and the sidebar text are on the forum's edit page, not on the page that the check opened.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "program_html"
+        ],
+        "reference_answers": null,
+        "reference_url": "",
+        "program_html": [
+          {
+            "url": "__REDDIT__/f/Karaoke/edit",
+            "locator": "document.querySelector(\"#forum_description\").value",
+            "required_contents": {
+              "must_include": [
+                "Place for Karaoke lovers"
+              ]
+            }
+          },
+          {
+            "url": "__REDDIT__/f/Karaoke/edit",
+            "locator": "document.querySelector(\"#forum_sidebar\").value",
+            "required_contents": {
+              "must_include": [
+                "devices",
+                "setup"
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "task_id": 590,
+    "reason": "The task says 2023, but the check expected dates in 2030.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "url_match",
+          "program_html"
+        ],
+        "reference_answers": null,
+        "reference_url": "__GITLAB__/primer/design/-/milestones",
+        "program_html": [
+          {
+            "url": "last",
+            "locator": "document.querySelector(\"#content-body\").outerText",
+            "required_contents": {
+              "must_include": [
+                "product launch"
+              ]
+            }
+          },
+          {
+            "url": "last",
+            "locator": "document.querySelector('.block.start_date').outerText",
+            "required_contents": {
+              "must_include": [
+                "Jan 16, 2023"
+              ]
+            }
+          },
+          {
+            "url": "last",
+            "locator": "document.querySelector('.block.due_date').outerText",
+            "required_contents": {
+              "must_include": [
+                "Jan 30, 2023"
+              ]
+            }
+          }
+        ],
+        "url_note": "GOLD in PRED"
+      }
+    }
+  },
+  {
+    "task_id": 591,
+    "reason": "The task says 2023, but the check expected dates in 2030.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "url_match",
+          "program_html"
+        ],
+        "reference_answers": null,
+        "reference_url": "__GITLAB__/primer/design/-/milestones",
+        "program_html": [
+          {
+            "url": "last",
+            "locator": "document.querySelector(\"#content-body\").outerText",
+            "required_contents": {
+              "must_include": [
+                "code review"
+              ]
+            }
+          },
+          {
+            "url": "last",
+            "locator": "document.querySelector('.block.start_date').outerText",
+            "required_contents": {
+              "must_include": [
+                "Jan 16, 2023"
+              ]
+            }
+          },
+          {
+            "url": "last",
+            "locator": "document.querySelector('.block.due_date').outerText",
+            "required_contents": {
+              "must_include": [
+                "Feb 5, 2023"
+              ]
+            }
+          }
+        ],
+        "url_note": "GOLD in PRED"
+      }
+    }
+  },
+  {
+    "task_id": 592,
+    "reason": "The task says 2023, but the check expected dates in 2030.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "url_match",
+          "program_html"
+        ],
+        "reference_answers": null,
+        "reference_url": "__GITLAB__/primer/design/-/milestones",
+        "program_html": [
+          {
+            "url": "last",
+            "locator": "document.querySelector(\"#content-body\").outerText",
+            "required_contents": {
+              "must_include": [
+                "sensitive information"
+              ]
+            }
+          },
+          {
+            "url": "last",
+            "locator": "document.querySelector('.block.start_date').outerText",
+            "required_contents": {
+              "must_include": [
+                "Feb 16, 2023"
+              ]
+            }
+          },
+          {
+            "url": "last",
+            "locator": "document.querySelector('.block.due_date').outerText",
+            "required_contents": {
+              "must_include": [
+                "Mar 8, 2023"
+              ]
+            }
+          }
+        ],
+        "url_note": "GOLD in PRED"
+      }
+    }
+  },
+  {
+    "task_id": 644,
+    "reason": "The site has no forum named 'games'. Its only forum about games is 'gaming'.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "url_match",
+          "program_html"
+        ],
+        "reference_answers": null,
+        "reference_url": "__REDDIT__/f/gaming",
+        "program_html": [
+          {
+            "url": "func:reddit_get_post_url('__last_url__')",
+            "locator": "document.querySelector('.submission__inner').outerText",
+            "required_contents": {
+              "must_include": [
+                "Tears of Kingdom",
+                "Dec 15th",
+                "virtual meetup"
+              ]
+            }
+          }
+        ],
+        "url_note": "GOLD in PRED"
+      }
+    }
+  },
+  {
+    "task_id": 653,
+    "reason": "The check left out the word 'just', which the task text contains, so a faithful message could not match it.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "url_match",
+          "program_html"
+        ],
+        "reference_answers": null,
+        "reference_url": "__SHOPPING__/contact",
+        "program_html": [
+          {
+            "url": "last",
+            "locator": "document.querySelector('[title=\"What’s on your mind?\"').value",
+            "required_contents": {
+              "must_include": [
+                "refund",
+                "it broke after just three days of use",
+                "000000180",
+                "B087QJN9W1"
+              ]
+            }
+          }
+        ],
+        "url_note": "GOLD in PRED"
+      }
+    }
+  },
+  {
+    "task_id": 654,
+    "reason": "The check left out the word 'just', which the task text contains, so a faithful message could not match it.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "url_match",
+          "program_html"
+        ],
+        "reference_answers": null,
+        "reference_url": "__SHOPPING__/contact",
+        "program_html": [
+          {
+            "url": "last",
+            "locator": "document.querySelector('[title=\"What’s on your mind?\"').value",
+            "required_contents": {
+              "must_include": [
+                "refund",
+                "it broke after just three days of use",
+                "161",
+                "B09P7BFL4H"
+              ]
+            }
+          }
+        ],
+        "url_note": "GOLD in PRED"
+      }
+    }
+  },
+  {
+    "task_id": 655,
+    "reason": "The check left out the word 'just', which the task text contains, so a faithful message could not match it.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "url_match",
+          "program_html"
+        ],
+        "reference_answers": null,
+        "reference_url": "__SHOPPING__/contact",
+        "program_html": [
+          {
+            "url": "last",
+            "locator": "document.querySelector('[title=\"What’s on your mind?\"').value",
+            "required_contents": {
+              "must_include": [
+                "refund",
+                "it broke after just three days of use",
+                "180",
+                "B087QJN9W1"
+              ]
+            }
+          }
+        ],
+        "url_note": "GOLD in PRED"
+      }
+    }
+  },
+  {
+    "task_id": 656,
+    "reason": "The check left out the word 'just', which the task text contains, so a faithful message could not match it.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "url_match",
+          "program_html"
+        ],
+        "reference_answers": null,
+        "reference_url": "__SHOPPING__/contact",
+        "program_html": [
+          {
+            "url": "last",
+            "locator": "document.querySelector('[title=\"What’s on your mind?\"').value",
+            "required_contents": {
+              "must_include": [
+                "refund",
+                "it broke after just three days of use",
+                "180",
+                "B0041MSF2S"
+              ]
+            }
+          }
+        ],
+        "url_note": "GOLD in PRED"
+      }
+    }
+  },
+  {
+    "task_id": 657,
+    "reason": "The check left out the word 'just', which the task text contains, so a faithful message could not match it.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "url_match",
+          "program_html"
+        ],
+        "reference_answers": null,
+        "reference_url": "__SHOPPING__/contact",
+        "program_html": [
+          {
+            "url": "last",
+            "locator": "document.querySelector('[title=\"What’s on your mind?\"').value",
+            "required_contents": {
+              "must_include": [
+                "refund",
+                "it broke after just three days of use",
+                "148",
+                "B003FVW3VA"
+              ]
+            }
+          }
+        ],
+        "url_note": "GOLD in PRED"
+      }
+    }
+  },
+  {
+    "task_id": 658,
+    "reason": "Typo in a name: the site shows this user as Roshan Jossy, not Roshan Jossey.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "url_match",
+          "program_html"
+        ],
+        "reference_answers": null,
+        "reference_url": "__GITLAB__/a11yproject/a11yproject.com/-/issues",
+        "program_html": [
+          {
+            "url": "last",
+            "locator": "document.querySelector('[data-qa-selector=\"title_content\"]').outerText",
+            "required_contents": {
+              "exact_match": "401 bad gateway"
+            }
+          },
+          {
+            "url": "last",
+            "locator": "document.querySelector('[data-testid=\"sidebar-due-date\"').outerText",
+            "required_contents": {
+              "must_include": [
+                "Dec 31, 2030"
+              ]
+            }
+          },
+          {
+            "url": "last",
+            "locator": "document.querySelector('.block.assignee').outerText",
+            "required_contents": {
+              "must_include": [
+                "Roshan Jossy"
+              ]
+            }
+          }
+        ],
+        "url_note": "GOLD in PRED"
+      }
+    }
+  },
+  {
+    "task_id": 659,
+    "reason": "Typo in a name: the site shows this user as Roshan Jossy, not Roshan Jossey.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "url_match",
+          "program_html"
+        ],
+        "reference_answers": null,
+        "reference_url": "__GITLAB__/byteblaze/empathy-prompts/-/issues",
+        "program_html": [
+          {
+            "url": "last",
+            "locator": "document.querySelector('[data-qa-selector=\"title_content\"]').outerText",
+            "required_contents": {
+              "exact_match": "Integrating LLMs for better prompts"
+            }
+          },
+          {
+            "url": "last",
+            "locator": "document.querySelector('[data-testid=\"sidebar-due-date\"').outerText",
+            "required_contents": {
+              "must_include": [
+                "Apr 1, 2033"
+              ]
+            }
+          },
+          {
+            "url": "last",
+            "locator": "document.querySelector('.block.assignee').outerText",
+            "required_contents": {
+              "must_include": [
+                "Roshan Jossy"
+              ]
+            }
+          }
+        ],
+        "url_note": "GOLD in PRED"
+      }
+    }
+  },
+  {
+    "task_id": 660,
+    "reason": "The check required the last page to be the project's file list and the page of the new issue at the same time. It now expects the project's issues.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "url_match",
+          "program_html"
+        ],
+        "reference_answers": null,
+        "reference_url": "__GITLAB__/byteblaze/dotfiles/-/issues",
+        "program_html": [
+          {
+            "url": "last",
+            "locator": "document.querySelector('[data-qa-selector=\"title_content\"]').outerText",
+            "required_contents": {
+              "exact_match": "add support for oh-my-zsh"
+            }
+          },
+          {
+            "url": "last",
+            "locator": "document.querySelector('[data-testid=\"sidebar-due-date\"').outerText",
+            "required_contents": {
+              "must_include": [
+                "Jul 18, 2033"
+              ]
+            }
+          },
+          {
+            "url": "last",
+            "locator": "document.querySelector('.block.assignee').outerText",
+            "required_contents": {
+              "must_include": [
+                "Abishek S"
+              ]
+            }
+          }
+        ],
+        "url_note": "GOLD in PRED"
+      }
+    }
+  },
+  {
+    "task_id": 661,
+    "reason": "An earlier task forks this project into the user's own account, which leaves two projects with this name. The site is now reset before this task.",
+    "changes": {
+      "require_reset": true
+    }
+  },
+  {
+    "task_id": 663,
+    "reason": "An earlier task forks this project into the user's own account, which leaves two projects with this name. The site is now reset before this task.",
+    "changes": {
+      "require_reset": true
+    }
+  },
+  {
+    "task_id": 679,
+    "reason": "The site calls this status 'Complete', not 'Completed'.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "url_match",
+          "program_html"
+        ],
+        "reference_answers": null,
+        "reference_url": "__SHOPPING_ADMIN__/sales/order/",
+        "program_html": [
+          {
+            "url": "last",
+            "locator": "document.querySelector(\"div.admin__data-grid-filters-current\").outerText",
+            "required_contents": {
+              "must_include": [
+                "Complete"
+              ]
+            }
+          }
+        ],
+        "url_note": "GOLD in PRED"
+      }
+    }
+  },
+  {
+    "task_id": 707,
+    "reason": "The report page shows years with two digits, so dates with four digits could not match.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "url_match",
+          "program_html"
+        ],
+        "reference_answers": null,
+        "reference_url": "__SHOPPING_ADMIN__/reports/report_sales/sales",
+        "program_html": [
+          {
+            "url": "last",
+            "locator": "document.querySelector('[id=\"sales_report_from\"').value",
+            "required_contents": {
+              "exact_match": "1/1/22"
+            }
+          },
+          {
+            "url": "last",
+            "locator": "document.querySelector('[id=\"sales_report_to\"').value",
+            "required_contents": {
+              "exact_match": "12/31/22"
+            }
+          }
+        ],
+        "url_note": "GOLD in PRED"
+      }
+    }
+  },
+  {
+    "task_id": 708,
+    "reason": "The report page shows years with two digits, so dates with four digits could not match.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "url_match",
+          "program_html"
+        ],
+        "reference_answers": null,
+        "reference_url": "__SHOPPING_ADMIN__/reports/report_sales/tax/",
+        "program_html": [
+          {
+            "url": "last",
+            "locator": "document.querySelector('[id=\"sales_report_from\"').value",
+            "required_contents": {
+              "exact_match": "1/1/23"
+            }
+          },
+          {
+            "url": "last",
+            "locator": "document.querySelector('[id=\"sales_report_to\"').value",
+            "required_contents": {
+              "exact_match": "12/31/23"
+            }
+          }
+        ],
+        "url_note": "GOLD in PRED"
+      }
+    }
+  },
+  {
+    "task_id": 709,
+    "reason": "The report page shows years with two digits, so dates with four digits could not match.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "url_match",
+          "program_html"
+        ],
+        "reference_answers": null,
+        "reference_url": "__SHOPPING_ADMIN__/reports/report_sales/sales",
+        "program_html": [
+          {
+            "url": "last",
+            "locator": "document.querySelector('[id=\"sales_report_from\"').value",
+            "required_contents": {
+              "exact_match": "5/1/21"
+            }
+          },
+          {
+            "url": "last",
+            "locator": "document.querySelector('[id=\"sales_report_to\"').value",
+            "required_contents": {
+              "exact_match": "3/31/22"
+            }
+          }
+        ],
+        "url_note": "GOLD in PRED"
+      }
+    }
+  },
+  {
+    "task_id": 736,
+    "reason": "The page shows this sentence of the license on two lines, each its own element, so the whole sentence could never match. The check now looks for the two lines.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "program_html"
+        ],
+        "reference_answers": null,
+        "reference_url": "",
+        "program_html": [
+          {
+            "url": "__GITLAB__/byteblaze/gimmiethat.space/-/blob/main/LICENSE",
+            "locator": "",
+            "required_contents": {
+              "must_include": [
+                "MIT license",
+                "The above copyright notice and this permission notice shall be included in all",
+                "copies or substantial portions of the Software."
+              ]
+            }
+          },
+          {
+            "url": "__GITLAB__/byteblaze/dotfiles/-/blob/main/LICENSE",
+            "locator": "",
+            "required_contents": {
+              "must_include": [
+                "MIT license",
+                "The above copyright notice and this permission notice shall be included in all",
+                "copies or substantial portions of the Software."
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "task_id": 738,
+    "reason": "The map has no house number 3601 on South Broad Street, so this address could not match. The check now looks for the street.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "program_html"
+        ],
+        "reference_answers": null,
+        "reference_url": "",
+        "program_html": [
+          {
+            "url": "last",
+            "locator": "document.querySelector('[name=\"route_from\"').value",
+            "required_contents": {
+              "must_include": [
+                "Carnegie Mellon University",
+                "Pittsburgh"
+              ]
+            }
+          },
+          {
+            "url": "last",
+            "locator": "document.querySelector('[name=\"route_to\"').value",
+            "required_contents": {
+              "must_include": [
+                "South Broad Street",
+                "South Philadelphia"
+              ]
+            }
+          },
+          {
+            "url": "last",
+            "locator": "document.querySelector(\"div#content select.routing_engines\").selectedIndex",
+            "required_contents": {
+              "exact_match": "1"
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "task_id": 759,
+    "reason": "The customer's city is only in Shopping Admin, but the task started on the map alone, without a login. It now starts on both sites, logged in.",
+    "changes": {
+      "storage_state": "./.auth/shopping_admin_state.json",
+      "start_url": "__MAP__ |AND| __SHOPPING_ADMIN__"
+    }
+  },
+  {
+    "task_id": 760,
+    "reason": "The customer's city is only in Shopping Admin, but the task started on the map alone, without a login. It now starts on both sites, logged in.",
+    "changes": {
+      "storage_state": "./.auth/shopping_admin_state.json",
+      "start_url": "__MAP__ |AND| __SHOPPING_ADMIN__"
+    }
+  },
+  {
+    "task_id": 774,
+    "reason": "Earlier tasks approve or delete the pending reviews that this task needs. The site is now reset before this task.",
+    "changes": {
+      "require_reset": true
+    }
+  },
+  {
+    "task_id": 780,
+    "reason": "The jackets cost $84, so the new price is $101. The check expected $64.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "program_html"
+        ],
+        "reference_answers": null,
+        "reference_url": "",
+        "program_html": [
+          {
+            "url": "__SHOPPING_ADMIN__/catalog/product/edit/id/1264/",
+            "locator": "document.querySelector('[name=\"product[price]\"').value",
+            "required_contents": {
+              "exact_match": "101.00"
+            }
+          },
+          {
+            "url": "__SHOPPING_ADMIN__/catalog/product/edit/id/1267/",
+            "locator": "document.querySelector('[name=\"product[price]\"').value",
+            "required_contents": {
+              "exact_match": "101.00"
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "task_id": 782,
+    "reason": "The t-shirts cost $29 and $28, so 23% more is $35.67 and $34.44. The check expected prices 23% lower.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "program_html"
+        ],
+        "reference_answers": null,
+        "reference_url": "",
+        "program_html": [
+          {
+            "url": "__SHOPPING_ADMIN__/catalog/product/edit/id/496/",
+            "locator": "document.querySelector('[name=\"product[price]\"').value",
+            "required_contents": {
+              "exact_match": "35.67"
+            }
+          },
+          {
+            "url": "__SHOPPING_ADMIN__/catalog/product/edit/id/499/",
+            "locator": "document.querySelector('[name=\"product[price]\"').value",
+            "required_contents": {
+              "exact_match": "35.67"
+            }
+          },
+          {
+            "url": "__SHOPPING_ADMIN__/catalog/product/edit/id/479/",
+            "locator": "document.querySelector('[name=\"product[price]\"').value",
+            "required_contents": {
+              "exact_match": "34.44"
+            }
+          },
+          {
+            "url": "__SHOPPING_ADMIN__/catalog/product/edit/id/482/",
+            "locator": "document.querySelector('[name=\"product[price]\"').value",
+            "required_contents": {
+              "exact_match": "34.44"
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "task_id": 786,
+    "reason": "The contributor with the most commits has 414 commits on the main branch, not 412.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "string_match"
+        ],
+        "reference_answers": {
+          "must_include": [
+            "414"
+          ]
+        },
+        "reference_url": "",
+        "program_html": [],
+        "string_note": "",
+        "reference_answer_raw_annotation": "414"
+      }
+    }
+  },
+  {
+    "task_id": 811,
+    "reason": "An earlier task creates another issue about 404 errors. The site is now reset before this task.",
+    "changes": {
+      "require_reset": true
+    }
+  }
+]

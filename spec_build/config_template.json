@@ -1,0 +1,309 @@
+{
+  "_purpose": "Template of a table spec (table config), one JSON file per website. A planner LLM writes DuckDB SQL over the tables declared here. Executors acquire rows from the site through each table's read contract (endpoint_read) and carry out writes through each operation's write contract. Every key below is read by the current code, and the loader ignores any other. Keys starting with '_' and every '<...>' placeholder are guidance for the author.",
+  "_discipline": [
+    "TWO AUDIENCES. The planner LLM sees only site_notes, user_context and the DDL (comments stripped). For each table it also sees logical.description, notes.table, logical.efficiency_notes and logical.navigation_notes, the column descriptions, column_from, the entry, navigation and identity keys, and whether the table is readable (has endpoint_read). It also sees candidate_requires_any, and each write operation's columns with logical.operations.<op>. The executors see the contracts: endpoint_read and each operation's script, goal, start_url and endpoint_binding. Put what the SQL author must know in the planner fields, and how rows are fetched or written in the contracts; never the other way round.",
+    "PLACEMENT.\n- site_notes: facts that span tables (a write that takes several statements, a lookup from one table into another, session scope).\n- notes.table: what one row is, and facts that span this table's columns.\n- A column description: what the column holds and its exact format (units, date layout, padding, the enumerated values), and what it does not hold when a wrong assumption is likely.\n- logical.description: the table's meaning and scope (one account's, or global).\n- logical.efficiency_notes: how to write SQL the table can serve cheaply, or at all (which predicates the site filters by, which reads need a key).\n- logical.navigation_notes: URL patterns of pages worth opening at the end of a task.\n- logical.operations: each write's logical effect, and what an omitted column means.",
+    "SAY IT ONCE. No planner-visible sentence of 40 or more characters may appear twice across site_notes, notes, logical fields and column descriptions: state a fact where it belongs and nowhere else. Describe a column only when its name and type leave its meaning, format or unit open; do not restate the name.",
+    "READ VS WRITE. Notes hold read-side knowledge only. How a write is carried out belongs in the operation's script, goal and endpoint_binding; what it means belongs in logical.operations.<op>.",
+    "SCHEMA. The DDL is authoritative: it decides the columns, their types (every acquired value is CAST to its column's type) and the default row identity (the PRIMARY KEY). Declare exactly one CREATE TABLE per entry in 'tables'. Use REFERENCES, UNIQUE and CHECK where they hold: they are shown to the planner, not enforced. List every DDL column in 'columns', in DDL order; a column missing from 'columns' cannot be described.",
+    "KEYS. entry_keys are the values a read must be given (with = or IN) to reach its rows, normally the {placeholders} of start_url; an empty list makes the table a listing readable without input. navigation_keys are URL columns the agent may open at the end. row_identity identifies a row across pages and sources: reads deduplicate on it, and split an OR into separate reads only when it exists.",
+    "DECLARATIVE OR SCRIPT. Prefer a declarative endpoint_read when one request URL (plus paging) returns the rows and each column maps to a selector or a JSON key. It lets the executor bind predicates to the site's filters and stop paging early, and it hands anomalies to an LLM read loop. Use a read script when a read needs several requests, computation, or an API the declarative form cannot express. A read script gets only the entry-key values, never the other predicates. It returns every row of the table for those keys (a superset is fine), and the read's SQL then filters them locally. A read script that raises makes the read fail, so raise ScriptFailed with a clear reason.",
+    "WRITES. Give every write operation a script: it runs first, and the rows it does not confirm go to the endpoint LLM with the operation's goal and endpoint_binding as guidance. A script confirms a row only after it has checked that the change took effect.",
+    "END SIGNALS. A paginated declarative listing must declare how it ends: short_page_ends with max_page_size, next_selector, next_link, end_on_status, or empty_markers for the site's 'no results' page. Without one, the empty page past the end waits for an LLM to confirm it.",
+    "EVIDENCE. Write observed specifics, verified on the live site: control labels, URL patterns, page sizes, value formats. Mark what you could not verify as uncertain rather than guessing.",
+    "OUTPUT. A concrete config has no '_' guidance keys and no '<...>' placeholders; each optional key or block is either filled or omitted. It must load with sqlact.sql.config_loader.load_exploration_config, which rejects the retired keys select, entry_goal, max_pagination_pages, notes.limit, notes.pagination and any column note other than description."
+  ],
+  "_script_contracts": {
+    "loading": "A script is {\"library\": \"<name in script_libraries>\", \"source\": [<lines>]}. The library runs first, then the source runs in a copy of its namespace, as importing a module would. The source must define exactly one public function (any name; _private helpers, constants and imports are allowed). choose, normalize_text and ScriptFailed (alias WriteFailed) are predefined. The loader compiles every script.",
+    "read": "fn(site, keys) -> list of dicts. keys has one dict of entry-key values per read branch (IN lists are already expanded); it is [{}] for a table without entry keys. Return every row of the table for those keys, as dicts keyed by DDL column names; missing columns are NULL, an undeclared key fails. Return absolute URLs (site.url(href)): read-script rows are not post-processed. site.columns names the columns the read's SQL uses, so the script can skip work it does not need. Any exception fails the read.",
+    "write": "fn(site, rows), the return value ignored. rows holds every row of the write. Each row is a dict of {**old values, **requested values} with .index, .old (current values; {} for an INSERT) and .new (requested values; {} for a DELETE). A row counts as written only after site.confirm(row, landing_url=..., evidence=...). Every row left unconfirmed when the function returns or raises goes to the endpoint LLM, told which ones were already committed.",
+    "ReadSite (reads)": "site.get(url, params=None, headers=None) -> Page (GET only, through the task's signed-in session; same-origin only; at most 200 requests). site.rows(page, table) parses a page with another table's declarative binding. site.url(url) makes an absolute same-origin URL. site.cookie(name), site.columns, site.check(condition, message), and site.only(items, message), which returns the single item or fails.",
+    "Site (writes)": "Everything ReadSite has, plus site.post(url, rows=..., form=None, json=None, headers=None, commit=True) -> Page. rows names the rows the request affects. commit=True marks them committed before sending and refuses a second commit; use commit=False for a preparatory POST. A form value of None fails before anything is sent. Also site.confirm(rows, landing_url='', evidence='', returned=None), and site.browser for the task's own browser page: goto(url), fill(selector, value, rows=...), value(selector).",
+    "Page": "page.url, page.status, page.id (evidence), page.response, page.soup (BeautifulSoup). page.text(selector=None, optional=False) and page.attr(selector, name, optional=False) fail on a missing element unless optional=True. page.json(), page.json_attr(selector, name), page.count(selector). page.form(selector) gives the fields a browser would submit, plus .action. page.option_groups(selector) gives the radio, checkbox and select groups, which choose(groups, preference) turns into {field: value}."
+  },
+  "base_url": "<The site's absolute root URL, e.g. http://host:port. Shown to the planner with navigation notes, and the fallback origin for relative URLs.>",
+  "user_context": "<Who the browser session is signed in as, and which tables are scoped to that account. Shown to the planner in its own section.>",
+  "site_notes": "<Facts that span tables, one per line; no per-table content.>",
+  "schema": "<DuckDB DDL: one CREATE TABLE per entry in 'tables', columns in the order of its 'columns' list, no comments.>",
+  "script_libraries": {
+    "<library_name>": [
+      "<Python lines shared by this site's scripts: imports, constants and _private helpers>"
+    ]
+  },
+  "tables": {
+    "<table read declaratively (a listing or detail page)>": {
+      "start_url": "<where the rows are: a path or URL; {name} placeholders are entry keys, filled from the read's = or IN values (not URL-encoded)>",
+      "columns": [
+        "<every column the CREATE TABLE declares, in DDL order>"
+      ],
+      "notes": {
+        "table": "<What one row is, and facts that span this table's columns.>",
+        "columns": {
+          "<column>": {
+            "description": "<What it holds and its exact format; what it does not hold when a wrong assumption is likely.>"
+          }
+        }
+      },
+      "logical": {
+        "description": "<The table's meaning and scope (one account's, or global). Required by convention.>",
+        "efficiency_notes": [
+          "<How to write SQL this table serves well: which predicates the site filters by, which reads need a key, what is expensive.>"
+        ],
+        "navigation_notes": [
+          "<A URL pattern worth opening at the end of a task.>"
+        ]
+      },
+      "entry_keys": [
+        "<the values a read must bind with = or IN; [] for a listing readable without input>"
+      ],
+      "navigation_keys": [
+        "<URL columns the agent may open at the end; default: *_page_url columns that are not entry keys>"
+      ],
+      "row_identity": [
+        "<columns that identify a row across pages and sources; default the PRIMARY KEY>"
+      ],
+      "candidate_requires_any": [
+        "<optional: columns of which a read must constrain at least one, for a search page whose empty search is not the full listing>"
+      ],
+      "column_from": {
+        "<column>": "<optional: table.column whose values this column takes; the planner may then filter it only with = or IN over a read of that table>"
+      },
+      "endpoint_read": {
+        "url": {
+          "source": "<fixed: one listing URL for every read | access_key: fetch each entry's rendered start_url | resolve: fetch the entry's page, extract an id with a regex, then fetch the template URL>",
+          "fixed": "<source=fixed: the request URL or path, e.g. /search; bound query parameters are added to it>",
+          "key": "<source=access_key: an access_keys column (the loader requires it; the URL actually fetched is the rendered start_url)>",
+          "resolve": {
+            "via_page": "<source=resolve: an access_keys column>",
+            "extract": "<regex whose group 1 is the id, searched in that page's text>",
+            "template": "<request URL containing {id}>"
+          },
+          "landing": "<optional: the human-facing page for the final navigation when the request URL is not one (a JSON or fragment endpoint); bound parameters are carried over. For keyed sources, a template in which {key} is the entry URL and {id} the resolved id>",
+          "suffix": "<optional, source=access_key: a path (and query) appended to the entry URL, e.g. an ordered view such as 'recent?sort=new'>"
+        },
+        "access_keys": [
+          "<columns that identify the page a row lives on, normally *_page_url. Required for access_key and resolve sources; a predicate on one is never sent to the site>"
+        ],
+        "row_selector": "<CSS selector matching exactly one element per row (omit, together with json_records, for a single-record page: then every field selector applies page-wide)>",
+        "json_records": {
+          "path": "<optional: dotted path to the record array, e.g. data.items or results.0.rows; without it a top-level array or a top-level 'records' array is used>",
+          "embedded_attr": "<optional: an HTML attribute whose value holds the JSON>",
+          "embedded_items": "<optional, true: take the first nested 'items' list from the page's <script> JSON>",
+          "fixed_values": {
+            "<column>": "<optional: a value every record has; a WHERE that excludes it serves no rows>"
+          },
+          "aggregate": {
+            "count_column": "<optional: group records by the group_by columns, keep the first of each group and set this column to the group's size>",
+            "group_by": [
+              "<columns>"
+            ]
+          }
+        },
+        "fields": {
+          "<column>": {
+            "selector": "<CSS selector inside the row (the whole page with page_wide); without it the row element itself; no match gives NULL>",
+            "attr": "<optional: read this attribute instead of the text, e.g. href>",
+            "text_index": "<optional: the Nth text fragment of the element>",
+            "pairs": "<optional, true: render dt/dd or th/td pairs as 'Label: Value; Label: Value'>",
+            "page_wide": "<optional, true: the value appears once per page, not per row>",
+            "breadcrumb": "<optional, true: the text path of the enclosing list items joined with ' > '>",
+            "ancestor_level": "<optional, true: N from the nearest ancestor with CSS class levelN>",
+            "value": "<optional: a constant>",
+            "json_key": "<json_records only: dotted path in the record; default the column name>",
+            "transform": "<optional, default text: text | int | float | money | digits | percent | padded_number | mdy_to_iso | datetime | pct_to_stars | pct_to_rating | rating_stars | prefix | username | namespace | sku | url_path | parent_path | url_no_query | branch_from_url | feed_token. An unknown name silently means text; see TRANSFORMS in sqlact/sql/endpoint_executor.py>",
+            "missing_is_null": "<optional, true: a missing element or attribute gives NULL instead of failing the read>",
+            "same_as": "<optional: copy another field's value (row_selector or json_records only)>"
+          }
+        },
+        "param_bindings": [
+          {
+            "match": "<the SQL form this binding serves. One of: semantic_like(col, $kw) or satisfy(col, $kw) | col = '$v' (also serves IN, one request per value) | col LIKE '%$v%' or col ILIKE '%$v%' | col BETWEEN $lo AND $hi | col >= $v | col <= $v | ORDER BY $col $dir. Name the variable $v in equality bindings>",
+            "param": "<the query parameter to set (for ORDER BY: the sort parameter)>",
+            "value": "<the value template, using $vars, e.g. $v>",
+            "value_map": {
+              "<SQL value>": "<the site's code for it>"
+            },
+            "values": {
+              "<column>": "<ORDER BY only: the sort parameter's value for this column>"
+            },
+            "dir": {
+              "param": "<ORDER BY only: the direction parameter>",
+              "values": {
+                "asc": "<site value>",
+                "desc": "<site value>"
+              }
+            },
+            "approximate": "<required, true or false: true when the site's filter is looser than SQL (a full-text search); every predicate is replayed exactly on the rows anyway>",
+            "priority": "<optional integer: per param only the highest bound priority is sent; a negative priority is a fallback used only when nothing higher binds>",
+            "combine": "<optional, concat: join several bound values for one param with spaces>",
+            "requires_binding": "<optional: a column that must also be bound for this binding to apply>",
+            "interval": {
+              "lower": "<$var>",
+              "upper": "<$var>",
+              "step": "<the value's precision, e.g. 0.01>",
+              "default_lower": "<optional>"
+            },
+            "default_order": "<optional, relevance: without a sort parameter the site ranks rows by relevance; requires relevance_scan>",
+            "url": {
+              "via": "<nav_index: resolve $v to page URLs through navigation_source | path: replace {placeholder} in url.fixed>",
+              "placeholder": "<via=path only>"
+            },
+            "url_filter": {
+              "param": "<a key inside the URL's base64 filter= parameter>",
+              "value": "<template>"
+            }
+          }
+        ],
+        "pagination": {
+          "page_param": "<the page-number parameter (or use path_template, or next_link: exactly one)>",
+          "start": "<optional: the first page's value, default 1>",
+          "step": "<optional: the increment per page, default 1 (e.g. 20 for offsets)>",
+          "limit_param": "<optional: the page-size parameter>",
+          "max_page_size": "<the page size to request and to expect>",
+          "short_page_ends": "<optional, true: a page with fewer than max_page_size rows is the last>",
+          "next_selector": "<optional: a next-page control whose absence marks the last page>",
+          "path_template": "<instead of page_param: a path containing {page}, e.g. /archive/page/{page}>",
+          "next_link": {
+            "selector": "<instead of page_param: the link to the next page>",
+            "text": "<its exact text>"
+          },
+          "end_on_status": [
+            "<optional: HTTP statuses that mean past the last page, e.g. 404>"
+          ]
+        },
+        "natural_order": {
+          "column": "<the column the listing is sorted by without a sort parameter>",
+          "direction": "<asc | desc>"
+        },
+        "relevance_scan": {
+          "min_pages": "<pages always read>",
+          "dry_pages": "<consecutive pages without a match that end the scan>",
+          "max_pages": "<the cap>"
+        },
+        "page_values": {
+          "<column>": {
+            "param": "<a query parameter of the request URL holding the value>",
+            "default": "<the value when it is absent>",
+            "values": {
+              "<parameter value>": "<column value>"
+            }
+          }
+        },
+        "empty_markers": [
+          "<CSS selector of the site's 'no results' message, or the string blank for an empty response body>"
+        ],
+        "navigation_source": {
+          "table": "<for url.via=nav_index: the table whose rows map a value to a page URL>",
+          "column": "<the value column>",
+          "url_column": "<the URL column, default page_url>"
+        },
+        "instructions": "<optional: guidance for the read-loop LLM, which sees this whole object when collection hits an anomaly>"
+      }
+    },
+    "<table read and written by scripts>": {
+      "start_url": "{<entry_key>}",
+      "columns": [
+        "<entry_key>",
+        "<every other DDL column, in DDL order>"
+      ],
+      "notes": {
+        "table": "<as above>",
+        "columns": {
+          "<column>": {
+            "description": "<as above>"
+          }
+        }
+      },
+      "logical": {
+        "description": "<as above>",
+        "operations": {
+          "insert": "<The logical effect of an INSERT, and what an omitted column means.>",
+          "update": "<The logical effect of an UPDATE, and which columns it may change.>",
+          "delete": "<The logical effect of a DELETE.>"
+        }
+      },
+      "entry_keys": [
+        "<entry_key>"
+      ],
+      "navigation_keys": [
+        "<as above>"
+      ],
+      "row_identity": [
+        "<as above>"
+      ],
+      "endpoint_read": {
+        "access_keys": [
+          "<required with a script: the column(s) naming the page a row lives on>"
+        ],
+        "script": {
+          "library": "<library_name>",
+          "source": [
+            "def <read_function>(site, keys):",
+            "    <for each key: fetch the pages, build one dict per row; return them all>"
+          ]
+        }
+      },
+      "insert": {
+        "columns": [
+          "<the columns an INSERT may provide (entry keys are always allowed)>"
+        ],
+        "start_url": "<optional: the page the write acts on; {column} placeholders come from the first row>",
+        "goal": "<The procedure for the endpoint LLM: what to open, fill and submit, and what shows success.>",
+        "from": "<optional: a table whose rows this INSERT consumes (INSERT INTO this SELECT ... FROM that)>",
+        "stays_on_page": "<optional, true: leave the browser on the page the write ends on (a draft that must stay unsent)>",
+        "script": {
+          "library": "<library_name>",
+          "source": [
+            "def <write_function>(site, rows):",
+            "    <for each row: get the form, post it with rows=row, check the result, site.confirm(row, landing_url=...)>"
+          ]
+        },
+        "endpoint_binding": {
+          "instructions": "<free-form guidance for the endpoint LLM; it sees this whole object>",
+          "method": "<optional: GET | POST | PUT | PATCH | DELETE>",
+          "source_url": "<optional: the page holding the form>",
+          "form_selector": "<optional: the form's CSS selector>",
+          "steps": [
+            {
+              "url": "<request URL>",
+              "method": "<method>"
+            }
+          ],
+          "headers": {
+            "<name>": "<value>"
+          },
+          "base_url": "<optional: an origin for the LLM's relative URLs (the only key code interprets)>"
+        }
+      },
+      "update": {
+        "columns": [
+          "<the columns an UPDATE may SET>"
+        ],
+        "start_url": "<optional, as for insert>",
+        "goal": "<as for insert>",
+        "script": {
+          "library": "<library_name>",
+          "source": [
+            "<as for insert>"
+          ]
+        },
+        "endpoint_binding": {
+          "instructions": "<as for insert>"
+        }
+      },
+      "delete": {
+        "start_url": "<optional, as for insert>",
+        "goal": "<as for insert>",
+        "script": {
+          "library": "<library_name>",
+          "source": [
+            "<as for insert>"
+          ]
+        },
+        "endpoint_binding": {
+          "instructions": "<as for insert>"
+        }
+      }
+    }
+  }
+}

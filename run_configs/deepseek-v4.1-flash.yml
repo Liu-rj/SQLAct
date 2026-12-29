@@ -1,0 +1,41 @@
+# SQLAct with DeepSeek V4.1 Flash, low reasoning effort.
+# API keys: OPENROUTER_API_KEY (agent) and OPENAI_API_KEY (grading model).
+agent:
+  model: "openrouter/deepseek/deepseek-v4.1-flash"
+  max_tokens: 65536   # output limit per call
+  timeout: 300
+  num_retries: 2
+  provider: {order: [Together], allow_fallbacks: false}   # OpenRouter: always the same provider
+  stages:
+    initial_sql: {thinking: enabled, reasoning_effort: low}
+    rewrite: {thinking: enabled, reasoning_effort: low}
+    repair: {thinking: enabled, reasoning_effort: low}   # the turns of the SQLAct loop
+    semantic: {thinking: enabled, reasoning_effort: low}
+    endpoint: {thinking: enabled, reasoning_effort: low, max_tokens: 16384}
+    answer: {thinking: enabled, reasoning_effort: low}
+    navigation: {thinking: enabled, reasoning_effort: low}
+# The model that grades answers the benchmark does not check by rule.
+evaluator:
+  model: "openai/gpt-6.1-sol"
+  thinking: enabled
+  reasoning_effort: high
+  max_tokens: null
+  timeout: 300
+  num_retries: 2
+sqlact:
+  turns: 10           # the most model turns per task, the first plan included
+max_steps: 25
+e2e:
+  results_dir: "results"
+  task_timeout_sec: 1200
+  evaluation_timeout_sec: 120
+  resume: false
+  refresh_auth: true
+  include_call_details: true
+  read_only: false
+env:
+  fullpage: true
+  prune: true
+  max_browser_rows: -1
+  headless: true
+  task_ids: [23]      # used when none of --task-ids, --task-dir and --site is given

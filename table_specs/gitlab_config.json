@@ -1,0 +1,3519 @@
+{
+ "base_url": "__GITLAB__",
+ "user_context": "The browser session is logged in as GitLab user byteblaze. Project data includes public projects and projects visible to this account; dashboard/profile tables are account-scoped.",
+ "site_notes": "People are named by username or full name. A project's page URL (projects.page_url, and every project_page_url column) is <base>/<namespace>/<project> (e.g. __GITLAB__/a11yproject/a11yproject.com): write it as a literal when the task names the project's path, otherwise find it in projects. A project in the current user's namespace is at <base>/byteblaze/<name>.\nAlmost every namespace is a user account, including those named after companies, organizations or open-source projects: only two of the site's projects belong to groups (see groups). An organization's display name is therefore a user's full name, which user_profiles maps to its username.",
+ "schema": "CREATE TABLE projects (\n    page_url TEXT PRIMARY KEY,\n    project_path TEXT UNIQUE,\n    project_id INTEGER UNIQUE,\n    name TEXT,\n    namespace TEXT,\n    description TEXT,\n    visibility TEXT,\n    stars INTEGER,\n    forks INTEGER,\n    issues_count INTEGER,\n    merge_requests_count INTEGER,\n    updated_at DATETIME,\n    issues_page_url TEXT,\n    merge_requests_page_url TEXT,\n    starrers_page_url TEXT,\n    forks_page_url TEXT,\n    forked_from TEXT,\n    template TEXT  -- write-side only: template name for INSERT (Create from template), not returned by reads\n);\n\nCREATE TABLE issues (\n    project_page_url TEXT REFERENCES projects(page_url),\n    issue_page_url TEXT PRIMARY KEY,\n    issue_number INTEGER,\n    title TEXT,\n    state TEXT,\n    author TEXT,\n    labels TEXT,\n    description TEXT,\n    created_at DATETIME,\n    updated_at DATETIME,\n    comments_count INTEGER,\n    assignee TEXT,  -- every assignee's username, comma-separated (an issue can have several; a write sets one)\n    assignee_names TEXT,  -- the same assignees' display names, item by item\n    due_date TEXT  -- YYYY-MM-DD; NULL when the issue has no due date\n);\n\nCREATE TABLE merge_requests (\n    project_page_url TEXT REFERENCES projects(page_url),\n    merge_request_page_url TEXT PRIMARY KEY,\n    iid INTEGER,\n    title TEXT,\n    state TEXT,\n    author TEXT,\n    assignee TEXT,\n    reviewer TEXT,\n    labels TEXT,\n    source_branch TEXT,\n    target_branch TEXT,\n    created_at DATETIME,\n    updated_at DATETIME,\n    comments_count INTEGER\n);\n\nCREATE TABLE commits (\n    project_page_url TEXT REFERENCES projects(page_url),\n    commit_page_url TEXT PRIMARY KEY,\n    sha TEXT,\n    message TEXT,\n    author TEXT,\n    author_email TEXT,\n    created_at DATETIME,\n    branch TEXT,\n    description TEXT\n);\n\nCREATE TABLE contributors (\n    project_page_url TEXT REFERENCES projects(page_url),\n    name TEXT,\n    email TEXT,\n    commit_count INTEGER,\n    branch TEXT\n);\n\nCREATE TABLE todos (\n    todo_page_url TEXT PRIMARY KEY,\n    target_title TEXT,\n    target_type TEXT,\n    target_url TEXT,\n    project_name TEXT,\n    author TEXT,\n    action TEXT,\n    state TEXT,\n    created_at DATETIME\n);\n\nCREATE TABLE project_details (\n    project_page_url TEXT PRIMARY KEY REFERENCES projects(page_url),\n    name TEXT,\n    description TEXT,\n    clone_ssh_url TEXT,\n    clone_http_url TEXT,\n    license TEXT,\n    default_branch TEXT\n);\n\nCREATE TABLE project_members (\n    project_page_url TEXT REFERENCES projects(page_url),\n    username TEXT,\n    name TEXT,\n    role TEXT\n);\n\nCREATE TABLE user_profile (\n    profile_page_url TEXT PRIMARY KEY,\n    username TEXT,\n    name TEXT,\n    email TEXT,\n    homepage_url TEXT,\n    rss_token TEXT,\n    status TEXT  -- write-side only: status message for UPDATE, not returned by reads\n);\n\nCREATE TABLE user_profiles (\n    profile_page_url TEXT PRIMARY KEY,\n    username TEXT UNIQUE,\n    name TEXT\n);\n\nCREATE TABLE user_profile_details (\n    profile_page_url TEXT PRIMARY KEY REFERENCES user_profiles(profile_page_url),\n    username TEXT,\n    user_id INTEGER,\n    name TEXT,\n    location TEXT,\n    followers INTEGER\n);\n\nCREATE TABLE my_issues (\n    issue_page_url TEXT PRIMARY KEY,\n    project_id INTEGER,\n    iid INTEGER,\n    title TEXT,\n    state TEXT,\n    author TEXT,\n    labels TEXT,\n    created_at DATETIME,\n    updated_at DATETIME,\n    comments_count INTEGER\n);\n\nCREATE TABLE my_merge_requests (\n    merge_request_page_url TEXT PRIMARY KEY,\n    project_id INTEGER,\n    iid INTEGER,\n    title TEXT,\n    state TEXT,\n    author TEXT,\n    assignee TEXT,\n    reviewer TEXT,\n    source_branch TEXT,\n    target_branch TEXT,\n    created_at DATETIME,\n    updated_at DATETIME,\n    comments_count INTEGER\n);\n\nCREATE TABLE issue_comments (\n    issue_page_url TEXT REFERENCES issues(issue_page_url),\n    body TEXT,\n    author TEXT,\n    created_at DATETIME\n);\n\nCREATE TABLE merge_request_comments (\n    merge_request_page_url TEXT REFERENCES merge_requests(merge_request_page_url),\n    body TEXT,\n    author TEXT,\n    created_at DATETIME\n);\n\nCREATE TABLE stars (\n    project_page_url TEXT REFERENCES projects(page_url)\n);\n\nCREATE TABLE forks (\n    project_page_url TEXT REFERENCES projects(page_url)\n);\n\nCREATE TABLE follows (\n    profile_page_url TEXT REFERENCES user_profiles(profile_page_url),\n    username TEXT  -- write-side only: the user to follow by username or full name\n);\n\nCREATE TABLE repository_tree (\n    project_page_url TEXT REFERENCES projects(page_url),\n    path TEXT,\n    name TEXT,\n    type TEXT\n);\n\nCREATE TABLE repository_files (\n    project_page_url TEXT REFERENCES projects(page_url),\n    file_path TEXT,\n    branch TEXT,\n    content TEXT,\n    license_template TEXT,  -- write-side only: a license whose GitLab template text becomes the content\n    html_title TEXT\n);\n\nCREATE TABLE milestones (\n    project_page_url TEXT REFERENCES projects(page_url),\n    milestone_page_url TEXT PRIMARY KEY,\n    title TEXT,\n    description TEXT,\n    start_date DATE,\n    due_date DATE,\n    state TEXT\n);\n\nCREATE TABLE groups (\n    group_page_url TEXT PRIMARY KEY,\n    name TEXT,\n    path TEXT,\n    visibility TEXT\n);\n\nCREATE TABLE group_members (\n    group_page_url TEXT REFERENCES groups(group_page_url),\n    username TEXT,\n    role TEXT\n);\n\nCREATE TABLE contributed_projects (\n    project_page_url TEXT PRIMARY KEY REFERENCES projects(page_url),\n    project_path TEXT,\n    name TEXT,\n    stars INTEGER,\n    owned BOOLEAN,\n    contribution_events INTEGER\n);\n\nCREATE TABLE my_review_requests (\n    merge_request_page_url TEXT PRIMARY KEY,\n    project_id INTEGER,\n    iid INTEGER,\n    title TEXT,\n    state TEXT,\n    author TEXT,\n    assignee TEXT,\n    reviewer TEXT,\n    source_branch TEXT,\n    target_branch TEXT,\n    created_at DATETIME,\n    updated_at DATETIME,\n    comments_count INTEGER,\n    my_role TEXT\n);\n\nCREATE TABLE branch_contributors (\n    project_page_url TEXT REFERENCES projects(page_url),\n    name TEXT,\n    email TEXT,\n    commit_count INTEGER,\n    branch TEXT,\n    counted_branch TEXT\n);\n\nCREATE TABLE branch_commits (\n    project_page_url TEXT REFERENCES projects(page_url),\n    commit_page_url TEXT,\n    sha TEXT,\n    message TEXT,\n    author TEXT,\n    author_email TEXT,\n    created_at DATETIME,\n    branch TEXT,\n    description TEXT,\n    counted_branch TEXT\n);\n\nCREATE TABLE project_license (\n    project_page_url TEXT PRIMARY KEY REFERENCES projects(page_url),\n    license TEXT,\n    license_file TEXT,\n    branch TEXT\n);\n\nCREATE TABLE labels (\n    project_page_url TEXT REFERENCES projects(page_url),\n    name TEXT,\n    description TEXT,\n    open_issues_count INTEGER,\n    issues_page_url TEXT\n);\n\nCREATE TABLE branches (\n    project_page_url TEXT REFERENCES projects(page_url),\n    name TEXT,\n    is_default BOOLEAN,\n    merged BOOLEAN,\n    last_commit_title TEXT,\n    last_commit_at DATETIME,\n    commits_behind INTEGER,\n    commits_ahead INTEGER\n);\n\nCREATE TABLE issue_edits (\n    issue_page_url TEXT REFERENCES issues(issue_page_url),\n    assignee TEXT,\n    due_date DATE,\n    state TEXT\n);\n\nCREATE TABLE tags (\n    project_page_url TEXT REFERENCES projects(page_url),\n    name TEXT,\n    message TEXT,\n    commit_sha TEXT,\n    commit_title TEXT,\n    commit_author TEXT,\n    authored_at DATETIME,\n    committed_at DATETIME,\n    commit_page_url TEXT,\n    release_notes TEXT,\n    protected BOOLEAN,\n    PRIMARY KEY (project_page_url, name)\n);\n\nCREATE TABLE issues_by_label (\n    label TEXT,\n    issue_page_url TEXT,\n    project_page_url TEXT REFERENCES projects(page_url),\n    project_id INTEGER,\n    issue_number INTEGER,\n    title TEXT,\n    state TEXT,\n    author TEXT,\n    labels TEXT,\n    created_at DATETIME,\n    updated_at DATETIME,\n    comments_count INTEGER,\n    PRIMARY KEY (label, issue_page_url)\n);\n\nCREATE TABLE merge_request_changes (\n    merge_request_page_url TEXT REFERENCES merge_requests(merge_request_page_url),\n    project_page_url TEXT REFERENCES projects(page_url),\n    old_path TEXT,\n    new_path TEXT,\n    new_file BOOLEAN,\n    renamed_file BOOLEAN,\n    deleted_file BOOLEAN,\n    PRIMARY KEY (merge_request_page_url, old_path, new_path)\n);\n\nCREATE TABLE starrers (\n    project_page_url TEXT REFERENCES projects(page_url),\n    username TEXT,\n    name TEXT,\n    profile_page_url TEXT,\n    starred_since DATETIME,\n    PRIMARY KEY (project_page_url, username)\n);\n\nCREATE TABLE user_followers (\n    profile_page_url TEXT REFERENCES user_profiles(profile_page_url),\n    follower_username TEXT,\n    follower_name TEXT,\n    follower_profile_page_url TEXT,\n    PRIMARY KEY (profile_page_url, follower_username)\n);\n\nCREATE TABLE user_following (\n    profile_page_url TEXT REFERENCES user_profiles(profile_page_url),\n    followed_username TEXT,\n    followed_name TEXT,\n    followed_profile_page_url TEXT,\n    PRIMARY KEY (profile_page_url, followed_username)\n);\n\nCREATE TABLE merge_request_counts (\n    project_page_url TEXT PRIMARY KEY REFERENCES projects(page_url),\n    open_count INTEGER,\n    merged_count INTEGER,\n    closed_count INTEGER,\n    all_count INTEGER\n);",
+ "tables": {
+  "projects": {
+   "start_url": "__GITLAB__/explore",
+   "columns": [
+    "page_url",
+    "project_path",
+    "project_id",
+    "name",
+    "namespace",
+    "description",
+    "visibility",
+    "stars",
+    "forks",
+    "issues_count",
+    "merge_requests_count",
+    "updated_at",
+    "issues_page_url",
+    "merge_requests_page_url",
+    "starrers_page_url",
+    "forks_page_url",
+    "forked_from"
+   ],
+   "notes": {
+    "table": "Every project this account can see (about 170: the explore listing shows them all, including the private and internal projects this account can see). INSERT creates a project in the current user's namespace: name (its URL path is the name), visibility private (default), internal or public, and template the built-in template's name (Android, NodeJS Express, Plain HTML, Jekyll, ...) or omitted/'blank' for a blank project initialized with a README. The new project's URL is <base>/<username>/<name>. namespace is the owner's username (user_profiles maps a full name to it). INSERT stops with an error when the current user already has a project at that path; such a project is already a row of this table (project_path '<username>/<path>').",
+    "columns": {
+     "page_url": {
+      "description": "Canonical project page URL and parent access key."
+     },
+     "project_path": {
+      "description": "Namespace/project path such as a11yproject/a11yproject.com."
+     },
+     "name": {
+      "description": "Project short name shown in the directory. Names are not unique: a few names belong to projects in two namespaces (mostly a fork and its source), so project_path, not name, identifies a project."
+     },
+     "namespace": {
+      "description": "Namespace PATH of the project (e.g. 'facebook'), not the owner's display name (almost always a user's full name), which can differ from it."
+     },
+     "description": {
+      "description": "Project description shown beneath its name."
+     },
+     "visibility": {
+      "description": "Public/private visibility label when exposed."
+     },
+     "stars": {
+      "description": "Visible star count for the project; starrers lists the users who starred it."
+     },
+     "forks": {
+      "description": "Visible fork count."
+     },
+     "issues_count": {
+      "description": "Open issue count."
+     },
+     "merge_requests_count": {
+      "description": "Not read (NULL). The merge-request counter (the icon titled 'Merge requests') on each project row of the explore listing counts the project's open merge requests only, as the Open tab of its Merge requests page; merge_request_counts holds the Open, Merged, Closed and All counts."
+     },
+     "updated_at": {
+      "description": "The project's last activity time (the API's last_activity_at). It is not the update time that the explore listing and users' Personal projects tabs show and sort by: that is the project's last update, which this table does not hold and which can be later by minutes or years (forking a project moves its source's update time; many imported projects show a last activity years before their import)."
+     },
+     "issues_page_url": {
+      "description": "Direct project issue-list URL extracted from the Issues count link."
+     },
+     "merge_requests_page_url": {
+      "description": "Direct project merge-request URL extracted from the Merge requests count link."
+     },
+     "starrers_page_url": {
+      "description": "Project starrers page URL."
+     },
+     "forks_page_url": {
+      "description": "Project forks page URL."
+     },
+     "forked_from": {
+      "description": "For a fork, the namespace/project it was forked from; NULL for a source (non-fork) project."
+     },
+     "project_id": {
+      "description": "GitLab's numeric project ID (the API's id); the project page shows it as 'Project ID: N'. my_issues, my_merge_requests and my_review_requests hold the same number in their project_id."
+     }
+    }
+   },
+   "endpoint_read": {
+    "access_keys": [
+     "page_url",
+     "issues_page_url",
+     "merge_requests_page_url",
+     "starrers_page_url",
+     "forks_page_url"
+    ],
+    "script": {
+     "library": "gitlab",
+     "source": [
+      "def list_projects(site, keys):",
+      "    # Every project this account can see, with its star, fork and open issue counts; the read's SQL filters them.",
+      "    return [project_row(p) for p in all_projects(site)]"
+     ]
+    }
+   },
+   "insert": {
+    "columns": [
+     "name",
+     "visibility",
+     "template",
+     "description"
+    ],
+    "start_url": "__GITLAB__/projects/new",
+    "goal": "Create the project on the New project page: choose 'Create blank project' (or, when the task names a template, choose 'Create from template' and pick that template). Type the requested project name into 'Project name' exactly as given. When the task asks for a private project, set Visibility Level to Private; otherwise keep the default. Finish with 'Create project' and wait for the new project page.",
+    "script": {
+     "library": "gitlab",
+     "source": [
+      "def create_projects(site, rows):",
+      "    # Each project in my namespace through the projects API: blank (initialized with a README, as the",
+      "    # New project page does by default) or from one of GitLab's built-in templates, chosen by its name or",
+      "    # title on the New project page ('Android', 'NodeJS Express', 'Pages/Plain HTML', ...). A project from a",
+      "    # template is imported in the background.",
+      "    csrf = token(site)",
+      "    mine = me(site)",
+      "    choices = None",
+      "    for row in rows:",
+      "        name = normalize_text(row.get('name'))",
+      "        site.check(name, 'a project needs a name')",
+      "        visibility = normalize_text(row.get('visibility') or 'private').casefold()",
+      "        site.check(visibility in ('private', 'internal', 'public'), f\"visibility must be private, internal or public, got {row.get('visibility')!r}\")",
+      "        body = {'name': name, 'path': slug(name), 'visibility': visibility}",
+      "        if row.get('description'):",
+      "            body['description'] = str(row['description'])",
+      "        wanted = normalize_text(row.get('template')).casefold()",
+      "        if wanted and wanted not in ('blank', 'none', 'empty', 'blank project'):",
+      "            if choices is None:",
+      "                page = site.get('/projects/new')",
+      "                choices = []",
+      "                for box in page.soup.select('.template-option'):",
+      "                    radio = box.select_one(\"input[name='project[template_name]']\")",
+      "                    title = box.select_one('.description strong')",
+      "                    if radio is not None and title is not None:",
+      "                        choices.append((radio.get('value'), normalize_text(title.get_text(' '))))",
+      "            exact = [v for v, t in choices if wanted in (v.casefold(), t.casefold(), t.split('/')[-1].casefold())]",
+      "            words = [v for v, t in choices if re.search(rf'(^|[\\s/]){re.escape(wanted)}($|[\\s/])', t.casefold())]",
+      "            # Several titles can hold the word ('Pages/Plain HTML', 'Netlify/Plain HTML'): the page's first.",
+      "            found = exact or words",
+      "            site.check(found, f\"no built-in template matches {row.get('template')!r} ({', '.join(t for _, t in choices)})\")",
+      "            body['template_name'] = found[0]",
+      "        else:",
+      "            body['initialize_with_readme'] = True",
+      "        existing = site.get(api(f\"/users/{mine['id']}/projects\"), params={'search': name, 'per_page': 100}).json()",
+      "        site.check(not any(p['path'].casefold() == body['path'].casefold() for p in existing),",
+      "                   f\"I already own a project with the path {body['path']!r}\")",
+      "        created = send(site, 'POST', '/projects', row, csrf, body)",
+      "        shown = wait_imported(site, created['id'])",
+      "        site.check(shown['visibility'] == visibility, 'the new project has another visibility')",
+      "        commits = site.get(api(f\"/projects/{created['id']}/repository/commits\"), params={'per_page': 1}).json()",
+      "        site.check(commits, 'the new project has no commits')",
+      "        site.confirm(row, landing_url=shown['web_url'], returned={'page_url': shown['web_url']})"
+     ]
+    }
+   },
+   "logical": {
+    "description": "Project directory, with project identity, namespace and summary statistics.",
+    "navigation_notes": [
+     "All public projects: __GITLAB__/explore (or __GITLAB__/explore/projects). Return the URL as page_url.",
+     "The explore listing at <base>/explore/projects shows 20 projects a page, with only previous and next links (page=<n> in the query string). Its sort parameter takes name_asc (the default) or name_desc, which order by lower-cased name in character-code order (ORDER BY lower(name) gives the same order); stars_desc, by star count (the same list as the tab at /explore/projects/starred); created_desc or created_asc, by creation time; latest_activity_desc or latest_activity_asc, by the update time each row shows, which projects.updated_at does not hold. Projects that tie on the sort key have no fixed order, so paging through a sort can show one twice and skip another. Archived projects are hidden unless archived=true or archived=only is given; none is archived."
+    ]
+   },
+   "entry_keys": [],
+   "navigation_keys": [
+    "page_url",
+    "issues_page_url",
+    "merge_requests_page_url",
+    "starrers_page_url",
+    "forks_page_url"
+   ]
+  },
+  "issues": {
+   "start_url": "{project_page_url}",
+   "columns": [
+    "project_page_url",
+    "issue_page_url",
+    "issue_number",
+    "title",
+    "state",
+    "author",
+    "labels",
+    "description",
+    "created_at",
+    "updated_at",
+    "comments_count",
+    "assignee",
+    "assignee_names",
+    "due_date"
+   ],
+   "notes": {
+    "table": "GitLab projects classify issues with labels, and a label's issue list page is labels.issues_page_url (chosen by label name; add &state=opened for open issues). Every issue of a project (open and closed). For other issue list pages build the URL as the navigation notes say. INSERT creates an issue and UPDATE changes one (assignee, due_date, state closed/opened); a write's assignee takes one username or full name ('me' for the current user; a write sets a single assignee, as GitLab CE allows) and due_date a DATE (YYYY-MM-DD). To assign, re-date or close existing issues, INSERT INTO issue_edits (issue_page_url, ...) SELECT issue_page_url FROM issues WHERE ...; UPDATE issues is only planned when its own WHERE has project_page_url = '<literal URL>'. comments_count is the issue's number of comments (every non-system note); the notes GitLab adds itself for events such as label or state changes are not counted. created_at and updated_at are UTC.",
+    "columns": {
+     "title": {
+      "description": "Issue title shown in the issue row."
+     },
+     "state": {
+      "description": "'opened' or 'closed'."
+     },
+     "labels": {
+      "description": "The issue's label names, comma-separated."
+     },
+     "assignee": {
+      "description": "Every assignee's username, comma-separated (', '), as the issue lists them; '' (empty, not NULL) when the issue has no assignee. Imported issues can have several assignees (the issue page shows them all under Assignees), so the username of one assignee can be one item of a longer list."
+     },
+     "assignee_names": {
+      "description": "The same assignees' display names, comma-separated (', '), item by item as in assignee; '' when the issue has no assignee."
+     },
+     "due_date": {
+      "description": "The issue's due date as YYYY-MM-DD; NULL when it has none."
+     }
+    }
+   },
+   "endpoint_read": {
+    "access_keys": [
+     "project_page_url"
+    ],
+    "script": {
+     "library": "gitlab",
+     "source": [
+      "def list_issues(site, keys):",
+      "    # Every issue of each project (open and closed), from the issues API, 100 a page, with every assignee's username",
+      "    # and display name; the read's SQL filters them.",
+      "    rows = []",
+      "    for url in dict.fromkeys(key['project_page_url'] for key in keys if key.get('project_page_url')):",
+      "        record = project(site, url)",
+      "        page = 1",
+      "        while True:",
+      "            found = site.get(api(f\"/projects/{record['id']}/issues\"),",
+      "                             params={'state': 'all', 'per_page': 100, 'page': page, 'order_by': 'created_at', 'sort': 'desc'}).json()",
+      "            for issue in found:",
+      "                rows.append({'project_page_url': url, 'issue_page_url': issue['web_url'], 'issue_number': issue['iid'],",
+      "                             'title': issue['title'], 'state': issue['state'], 'author': issue['author']['username'],",
+      "                             'labels': ', '.join(issue.get('labels') or []), 'description': issue.get('description'),",
+      "                             'created_at': issue['created_at'], 'updated_at': issue['updated_at'],",
+      "                             'comments_count': issue.get('user_notes_count'),",
+      "                             'assignee': ', '.join(a['username'] for a in issue.get('assignees') or []),",
+      "                             'assignee_names': ', '.join(a['name'] for a in issue.get('assignees') or []),",
+      "                             'due_date': issue.get('due_date')})",
+      "            if len(found) < 100:",
+      "                break",
+      "            page += 1",
+      "    return rows"
+     ]
+    }
+   },
+   "insert": {
+    "columns": [
+     "project_page_url",
+     "title",
+     "description",
+     "assignee",
+     "due_date"
+    ],
+    "start_url": "{project_page_url}/-/issues/new",
+    "goal": "Fill the New issue form: type the title into 'Title', the body into 'Description'. When the task specifies an assignee, in the right sidebar click the Assignees 'Edit' control, search the person by the given name or username, select the matching account, and close the dropdown. When the task specifies a due date, use the 'Due date' sidebar Edit control and pick the requested date. Finish by clicking 'Create issue'; wait for the created issue page to load.",
+    "endpoint_binding": {
+     "method": "POST",
+     "source_url": "{project_page_url}/-/issues/new",
+     "form_selector": "form#new_issue",
+     "payload": {
+      "issue[title]": "$value:title",
+      "issue[description]": "$value:description",
+      "issue[due_date]": "$value:due_date"
+     },
+     "when_absent": [
+      "assignee"
+     ],
+     "navigate_after": true,
+     "verification_hints": {
+      "status_codes": [
+       200,
+       201,
+       302
+      ]
+     }
+    },
+    "script": {
+     "library": "gitlab",
+     "source": [
+      "def create_issues(site, rows):",
+      "    # Each issue through the issues API, with its assignees (users by name or username) and due date;",
+      "    # the new issue's page then shows them.",
+      "    csrf = token(site)",
+      "    for row in rows:",
+      "        record = project(site, row['project_page_url'])",
+      "        body = {'title': normalize_text(row.get('title')), 'description': str(row.get('description') or '')}",
+      "        site.check(body['title'], 'an issue needs a title')",
+      "        assignees = [user(site, name) for name in names(row.get('assignee'))]",
+      "        site.check(len(assignees) <= 1, 'GitLab CE keeps one assignee per issue')",
+      "        if assignees:",
+      "            body['assignee_ids'] = [person['id'] for person in assignees]",
+      "        due = iso_date(site, row.get('due_date'))",
+      "        if due:",
+      "            body['due_date'] = due",
+      "        issue = send(site, 'POST', f\"/projects/{record['id']}/issues\", row, csrf, body)",
+      "        shown = site.get(api(f\"/projects/{record['id']}/issues/{issue['iid']}\")).json()",
+      "        site.check(normalize_text(shown['title']) == body['title'], 'the new issue does not show the title')",
+      "        site.check({a['id'] for a in shown.get('assignees') or []} == {p['id'] for p in assignees},",
+      "                   'the new issue does not show the requested assignees (GitLab CE keeps one assignee per issue)')",
+      "        site.check(shown.get('due_date') == due, 'the new issue does not show the due date')",
+      "        site.confirm(row, landing_url=shown['web_url'], returned={'issue_page_url': shown['web_url']})"
+     ]
+    }
+   },
+   "update": {
+    "columns": [
+     "assignee",
+     "due_date",
+     "state"
+    ],
+    "start_url": "{issue_page_url}",
+    "goal": "Edit the issue in place from its own page: to (re)assign, click the Assignees 'Edit' control in the right sidebar, search and select each requested user, then close the dropdown (the change saves automatically). To set the due date use the 'Due date' Edit control. To close the issue click the 'Close issue' button at the top of the page. Do not open the full Edit form when the sidebar suffices.",
+    "script": {
+     "library": "gitlab",
+     "source": [
+      "def update_issues(site, rows):",
+      "    # Each issue's assignees, due date and state through the issues API (a state of closed closes it,",
+      "    # opened reopens it); the issue page then shows the change.",
+      "    csrf = token(site)",
+      "    for row in rows:",
+      "        path, iid = item_ref(site, row['issue_page_url'], 'issues')",
+      "        record = project(site, path)",
+      "        body, assignees = {}, None",
+      "        if 'assignee' in row.new:",
+      "            assignees = [user(site, name) for name in names(row.new['assignee'])]",
+      "            site.check(len(assignees) <= 1, 'GitLab CE keeps one assignee per issue')",
+      "            body['assignee_ids'] = [person['id'] for person in assignees]",
+      "        if 'due_date' in row.new:",
+      "            body['due_date'] = iso_date(site, row.new['due_date']) or ''",
+      "        if 'state' in row.new:",
+      "            state = normalize_text(row.new['state']).casefold()",
+      "            site.check(state in ('closed', 'opened', 'open', 'reopened'), f\"state must be closed or opened, got {row.new['state']!r}\")",
+      "            body['state_event'] = 'close' if state == 'closed' else 'reopen'",
+      "        site.check(body, 'nothing to update: set assignee, due_date or state')",
+      "        send(site, 'PUT', f\"/projects/{record['id']}/issues/{iid}\", row, csrf, body)",
+      "        shown = site.get(api(f\"/projects/{record['id']}/issues/{iid}\")).json()",
+      "        if assignees is not None:",
+      "            site.check({a['id'] for a in shown.get('assignees') or []} == {p['id'] for p in assignees},",
+      "                       'the issue does not show the requested assignees (GitLab CE keeps one assignee per issue)')",
+      "        if 'due_date' in body:",
+      "            site.check((shown.get('due_date') or '') == body['due_date'], 'the issue does not show the due date')",
+      "        if 'state_event' in body:",
+      "            site.check(shown['state'] == ('closed' if body['state_event'] == 'close' else 'opened'), 'the issue state did not change')",
+      "        site.confirm(row, landing_url=shown['web_url'])"
+     ]
+    }
+   },
+   "logical": {
+    "description": "Issues belonging to the specified project.",
+    "navigation_notes": [
+     "A project's issue list is __GITLAB__/<namespace>/<project>/-/issues/ with filters state=opened|closed|all, label_name[]=<exact label name> (repeatable; label_name[]=None for issues without labels), search=<text> and sort=created_date|updated_desc|... . Label names are project-specific and exact. Return the URL as page_url."
+    ]
+   },
+   "entry_keys": [
+    "project_page_url"
+   ],
+   "navigation_keys": [
+    "issue_page_url"
+   ]
+  },
+  "merge_requests": {
+   "start_url": "{project_page_url}",
+   "columns": [
+    "project_page_url",
+    "merge_request_page_url",
+    "iid",
+    "title",
+    "state",
+    "author",
+    "assignee",
+    "reviewer",
+    "labels",
+    "source_branch",
+    "target_branch",
+    "created_at",
+    "updated_at",
+    "comments_count"
+   ],
+   "notes": {
+    "table": "Every merge request of a project (all states). INSERT creates a merge request from source_branch into target_branch (the project's default branch when omitted); reviewer and assignee take usernames or full names, 'me' for the current user. When an open merge request already merges the same branches, the INSERT sets its reviewer and assignee instead. title is optional (default: the source branch name).",
+    "columns": {
+     "state": {
+      "description": "'opened', 'closed', 'merged' or 'locked'."
+     }
+    }
+   },
+   "endpoint_read": {
+    "access_keys": [
+     "project_page_url"
+    ],
+    "script": {
+     "library": "gitlab",
+     "source": [
+      "def list_merge_requests(site, keys):",
+      "    # Every merge request of each project (all states), from the merge requests API, 100 a page.",
+      "    rows = []",
+      "    for url in dict.fromkeys(key['project_page_url'] for key in keys if key.get('project_page_url')):",
+      "        record = project(site, url)",
+      "        page = 1",
+      "        while True:",
+      "            found = site.get(api(f\"/projects/{record['id']}/merge_requests\"),",
+      "                             params={'state': 'all', 'per_page': 100, 'page': page, 'order_by': 'created_at', 'sort': 'desc'}).json()",
+      "            for m in found:",
+      "                rows.append({'project_page_url': url, 'merge_request_page_url': m['web_url'], 'iid': m['iid'],",
+      "                             'title': m['title'], 'state': m['state'], 'author': m['author']['username'],",
+      "                             'assignee': ', '.join(a['username'] for a in m.get('assignees') or []),",
+      "                             'reviewer': ', '.join(r['username'] for r in m.get('reviewers') or []),",
+      "                             'labels': ', '.join(m.get('labels') or []), 'source_branch': m['source_branch'],",
+      "                             'target_branch': m['target_branch'], 'created_at': m['created_at'],",
+      "                             'updated_at': m['updated_at'], 'comments_count': m.get('user_notes_count')})",
+      "            if len(found) < 100:",
+      "                break",
+      "            page += 1",
+      "    return rows"
+     ]
+    }
+   },
+   "insert": {
+    "columns": [
+     "project_page_url",
+     "source_branch",
+     "target_branch",
+     "title",
+     "reviewer",
+     "assignee",
+     "description"
+    ],
+    "start_url": "{project_page_url}/-/merge_requests/new",
+    "goal": "Create the merge request: set the 'Source branch' dropdown to the given source branch and the 'Target branch' dropdown to the requested target branch (default master when unspecified), click 'Compare branches and continue', type the title into 'Title', and when a reviewer is requested open the 'Reviewer' sidebar selector on the review page and choose that person. Finish with 'Create merge request' (or 'Submit merge request') and wait for the MR page.",
+    "script": {
+     "library": "gitlab",
+     "source": [
+      "def create_merge_requests(site, rows):",
+      "    # Each merge request through the merge requests API, with its reviewer and assignee (users by name or",
+      "    # username). GitLab keeps one open merge request per source and target branch: when one is open already,",
+      "    # it gets the requested reviewer and assignee instead of a duplicate.",
+      "    csrf = token(site)",
+      "    for row in rows:",
+      "        record = project(site, row['project_page_url'])",
+      "        source = normalize_text(row.get('source_branch'))",
+      "        target = normalize_text(row.get('target_branch')) or record['default_branch']",
+      "        resolved = []",
+      "        for branch in (source, target):",
+      "            # A task may drop a branch's folder prefix (markdown-figure-block for feature/markdown-figure-block):",
+      "            # without an exact name, the one branch whose last part is the given name.",
+      "            listed = [b['name'] for b in site.get(api(f\"/projects/{record['id']}/repository/branches\"),",
+      "                                                  params={'search': branch, 'per_page': 100}).json()]",
+      "            if branch not in listed:",
+      "                branch = site.only([name for name in listed if name.endswith('/' + branch)],",
+      "                                   f'the project has one branch named {branch!r}')",
+      "            resolved.append(branch)",
+      "        source, target = resolved",
+      "        reviewers = [user(site, name) for name in names(row.get('reviewer'))]",
+      "        assignees = [user(site, name) for name in names(row.get('assignee'))]",
+      "        site.check(len(reviewers) <= 1 and len(assignees) <= 1, 'GitLab CE keeps one reviewer and one assignee per merge request')",
+      "        people = {}",
+      "        if reviewers:",
+      "            people['reviewer_ids'] = [p['id'] for p in reviewers]",
+      "        if assignees:",
+      "            people['assignee_ids'] = [p['id'] for p in assignees]",
+      "        open_ones = site.get(api(f\"/projects/{record['id']}/merge_requests\"),",
+      "                             params={'state': 'opened', 'source_branch': source, 'target_branch': target}).json()",
+      "        if open_ones:",
+      "            iid = open_ones[0]['iid']",
+      "            site.check(people, f'an open merge request !{iid} already merges {source} into {target}')",
+      "            send(site, 'PUT', f\"/projects/{record['id']}/merge_requests/{iid}\", row, csrf, people)",
+      "        else:",
+      "            title = normalize_text(row.get('title')) or source",
+      "            body = {'source_branch': source, 'target_branch': target, 'title': title,",
+      "                    'description': str(row.get('description') or ''), **people}",
+      "            iid = send(site, 'POST', f\"/projects/{record['id']}/merge_requests\", row, csrf, body)['iid']",
+      "        shown = site.get(api(f\"/projects/{record['id']}/merge_requests/{iid}\")).json()",
+      "        site.check(shown['source_branch'] == source and shown['target_branch'] == target, 'the merge request has other branches')",
+      "        if reviewers:",
+      "            site.check({r['id'] for r in shown.get('reviewers') or []} >= {p['id'] for p in reviewers},",
+      "                       'the merge request does not show the requested reviewers (GitLab CE keeps one reviewer)')",
+      "        if assignees:",
+      "            site.check({a['id'] for a in shown.get('assignees') or []} >= {p['id'] for p in assignees},",
+      "                       'the merge request does not show the requested assignees')",
+      "        site.confirm(row, landing_url=shown['web_url'], returned={'merge_request_page_url': shown['web_url']})"
+     ]
+    }
+   },
+   "logical": {
+    "description": "Merge requests belonging to the specified project.",
+    "efficiency_notes": [
+     "To count a project's merge requests by state (open, merged, closed, all), read merge_request_counts: one page per project instead of every merge request."
+    ]
+   },
+   "entry_keys": [
+    "project_page_url"
+   ],
+   "navigation_keys": [
+    "merge_request_page_url"
+   ]
+  },
+  "commits": {
+   "start_url": "{project_page_url}",
+   "columns": [
+    "project_page_url",
+    "commit_page_url",
+    "sha",
+    "message",
+    "author",
+    "author_email",
+    "created_at",
+    "branch",
+    "description"
+   ],
+   "notes": {
+    "table": "Every commit on a project's default branch; for a branch the task names use branch_commits. The list includes merge commits (the commits that merged pull or merge requests, authored by whoever merged), so a project's row count equals the commit count on its overview page.",
+    "columns": {
+     "commit_page_url": {
+      "description": "commit_page_url is the commit's page."
+     },
+     "sha": {
+      "description": "sha is the commit's full id (40 hex characters)."
+     },
+     "message": {
+      "description": "message is the commit's title line."
+     },
+     "author": {
+      "description": "The commit author's name as recorded in git; one person may commit under several spellings (first name only, short or full first name), so match a person by name parts, not one exact string."
+     },
+     "author_email": {
+      "description": "Author email is exposed by the mailto link when present."
+     },
+     "created_at": {
+      "description": "When the commit was authored, in UTC (the time GitLab's commit list shows)."
+     },
+     "branch": {
+      "description": "The default branch's name."
+     },
+     "description": {
+      "description": "description is the rest of the commit message, when shown."
+     }
+    }
+   },
+   "endpoint_read": {
+    "access_keys": [
+     "project_page_url"
+    ],
+    "script": {
+     "library": "gitlab",
+     "source": [
+      "def list_commits(site, keys):",
+      "    # Every commit on each project's default branch, from the commits API, 100 a page: author name and email, the",
+      "    # authored time in UTC (the time GitLab's commit list shows), title and the rest of the message.",
+      "    from datetime import datetime, timezone",
+      "    rows = []",
+      "    for url in dict.fromkeys(key['project_page_url'] for key in keys if key.get('project_page_url')):",
+      "        record = project(site, url)",
+      "        if record.get('empty_repo'):",
+      "            continue",
+      "        branch, page = record['default_branch'], 1",
+      "        while True:",
+      "            found = site.get(api(f\"/projects/{record['id']}/repository/commits\"),",
+      "                             params={'ref_name': branch, 'per_page': 100, 'page': page}).json()",
+      "            for c in found:",
+      "                when = datetime.fromisoformat(c['authored_date']).astimezone(timezone.utc)",
+      "                message = str(c.get('message') or '')",
+      "                rows.append({'project_page_url': url, 'commit_page_url': c['web_url'], 'sha': c['id'],",
+      "                             'message': c['title'], 'author': c['author_name'], 'author_email': c['author_email'],",
+      "                             'created_at': when.strftime('%Y-%m-%d %H:%M:%S'), 'branch': branch,",
+      "                             'description': message.split('\\n', 1)[1].strip() if '\\n' in message else ''})",
+      "            if len(found) < 100:",
+      "                break",
+      "            page += 1",
+      "    return rows"
+     ]
+    }
+   },
+   "logical": {
+    "description": "Commits belonging to a project and branch.",
+    "efficiency_notes": [
+     "The read returns the project's whole default-branch history: to count a person's commits, filter author (a name or part of one) and dates locally."
+    ]
+   },
+   "entry_keys": [
+    "project_page_url"
+   ],
+   "navigation_keys": [
+    "commit_page_url"
+   ]
+  },
+  "contributors": {
+   "start_url": "{project_page_url}",
+   "columns": [
+    "project_page_url",
+    "name",
+    "email",
+    "commit_count",
+    "branch"
+   ],
+   "notes": {
+    "table": "Commit counts per contributor on a project's default branch, as its Contributors page shows them: commits are grouped by author email, one row per email (one person may have several emails). Read it without a branch filter. When the task names a branch, use branch_contributors instead. Columns described elsewhere: branch as in commits. These counts leave merge commits out: each equals that email's non-merge commits on the default branch, so they add up to less than the project's commit total when its history has merges (commits lists every commit, merges included)."
+   },
+   "endpoint_read": {
+    "access_keys": [
+     "project_page_url"
+    ],
+    "script": {
+     "library": "gitlab",
+     "source": [
+      "def count_contributors(site, keys):",
+      "    # Each project's contributors on its default branch as GitLab counts them (its Contributors page and the",
+      "    # repository contributors API): commits grouped by author email, under that author's name.",
+      "    rows = []",
+      "    for url in dict.fromkeys(key['project_page_url'] for key in keys if key.get('project_page_url')):",
+      "        record = project(site, url)",
+      "        if record.get('empty_repo'):",
+      "            continue",
+      "        page = 1",
+      "        while True:",
+      "            found = site.get(api(f\"/projects/{record['id']}/repository/contributors\"),",
+      "                             params={'per_page': 100, 'page': page, 'order_by': 'commits', 'sort': 'desc'}).json()",
+      "            for person in found:",
+      "                rows.append({'project_page_url': url, 'name': person['name'], 'email': person['email'],",
+      "                             'commit_count': person['commits'], 'branch': record['default_branch']})",
+      "            if len(found) < 100:",
+      "                break",
+      "            page += 1",
+      "    return rows"
+     ]
+    }
+   },
+   "logical": {
+    "description": "Contributor aggregates for the specified project and branch."
+   },
+   "entry_keys": [
+    "project_page_url"
+   ],
+   "navigation_keys": []
+  },
+  "todos": {
+   "start_url": "__GITLAB__/dashboard/todos",
+   "columns": [
+    "todo_page_url",
+    "target_title",
+    "target_type",
+    "target_url",
+    "project_name",
+    "author",
+    "action",
+    "state",
+    "created_at"
+   ],
+   "notes": {
+    "columns": {
+     "todo_page_url": {
+      "description": "Stable /dashboard/todos/<id> URL for the todo row."
+     },
+     "target_title": {
+      "description": "Issue or merge-request title named by the todo."
+     },
+     "target_url": {
+      "description": "Link to the issue or merge request that the todo refers to."
+     },
+     "state": {
+      "description": "Pending or done tab state."
+     }
+    }
+   },
+   "endpoint_read": {
+    "url": {
+     "source": "fixed",
+     "fixed": "/dashboard/todos"
+    },
+    "param_bindings": [],
+    "access_keys": [
+     "todo_page_url",
+     "target_url"
+    ],
+    "row_selector": "li.todo",
+    "fields": {
+     "todo_page_url": {
+      "selector": "a[href*='/dashboard/todos/']",
+      "attr": "href"
+     },
+     "target_title": {
+      "selector": ".todo-target-title"
+     },
+     "target_type": {
+      "selector": ".todo-target-link",
+      "attr": "aria-label"
+     },
+     "target_url": {
+      "selector": ".todo-target-link",
+      "attr": "href"
+     },
+     "project_name": {
+      "selector": ".project-name"
+     },
+     "author": {
+      "selector": ".author-name"
+     },
+     "action": {
+      "selector": ".action-name"
+     },
+     "state": {
+      "selector": "li.todo",
+      "attr": "class"
+     },
+     "created_at": {
+      "selector": ".todo-timestamp time",
+      "attr": "datetime"
+     }
+    }
+   },
+   "logical": {
+    "description": "Current user's outstanding to-do items.",
+    "navigation_notes": [
+     "The user's to-do list page is __GITLAB__/dashboard/todos (pending to-dos; __GITLAB__/dashboard/todos?state=done for done ones). Return the URL as page_url."
+    ]
+   },
+   "entry_keys": [],
+   "navigation_keys": [
+    "todo_page_url"
+   ]
+  },
+  "project_details": {
+   "start_url": "{project_page_url}",
+   "columns": [
+    "project_page_url",
+    "name",
+    "description",
+    "clone_ssh_url",
+    "clone_http_url",
+    "license",
+    "default_branch"
+   ],
+   "notes": {
+    "columns": {
+     "clone_ssh_url": {
+      "description": "Read-only SSH clone URL shown by the Clone menu."
+     },
+     "clone_http_url": {
+      "description": "Read-only HTTP clone URL shown by the Clone menu."
+     },
+     "license": {
+      "description": "License label visible in the project overview when present."
+     },
+     "default_branch": {
+      "description": "Default branch named in repository links, commonly main or master."
+     }
+    }
+   },
+   "endpoint_read": {
+    "url": {
+     "source": "access_key",
+     "key": "project_page_url"
+    },
+    "param_bindings": [],
+    "access_keys": [
+     "project_page_url"
+    ],
+    "fields": {
+     "name": {
+      "selector": "h1[data-qa-selector=project_name_content]"
+     },
+     "description": {
+      "selector": ".home-panel-description"
+     },
+     "clone_ssh_url": {
+      "selector": "#ssh_project_clone",
+      "attr": "value"
+     },
+     "clone_http_url": {
+      "selector": "#http_project_clone",
+      "attr": "value"
+     },
+     "license": {
+      "selector": "[itemprop=license]"
+     },
+     "default_branch": {
+      "selector": "a[href*='/-/tree/']",
+      "attr": "href",
+      "transform": "branch_from_url"
+     }
+    }
+   },
+   "logical": {
+    "description": "Project metadata and settings."
+   },
+   "entry_keys": [
+    "project_page_url"
+   ],
+   "navigation_keys": []
+  },
+  "project_members": {
+   "start_url": "{project_page_url}",
+   "columns": [
+    "project_page_url",
+    "username",
+    "name",
+    "role"
+   ],
+   "notes": {
+    "table": "Direct and inherited members of one project with their role. INSERT adds a user (username or full name) as a direct member with role guest, reporter, developer, maintainer or owner (GitLab's roles; default guest), or changes an existing member's role."
+   },
+   "endpoint_read": {
+    "url": {
+     "source": "resolve",
+     "resolve": {
+      "via_page": "project_page_url",
+      "extract": "data-project-root-path=\"([^\"]+)\"",
+      "template": "{id}/-/project_members"
+     },
+     "landing": "{id}/-/project_members/"
+    },
+    "param_bindings": [],
+    "access_keys": [
+     "project_page_url"
+    ],
+    "json_records": {
+     "embedded_attr": "data-members-data",
+     "path": "user.members"
+    },
+    "fields": {
+     "username": {
+      "json_key": "user.username"
+     },
+     "name": {
+      "json_key": "user.name"
+     },
+     "role": {
+      "json_key": "access_level.string_value"
+     }
+    }
+   },
+   "insert": {
+    "columns": [
+     "project_page_url",
+     "username",
+     "role"
+    ],
+    "start_url": "{project_page_url}/-/project_members",
+    "goal": "On the project Members page, click 'Invite members'. In the invite dialog, search the requested user by username, select the matching account in the dropdown, set the role dropdown to the requested role (default Guest when unspecified), then click 'Invite'. Finish when the invited member appears in the members list.",
+    "script": {
+     "library": "gitlab",
+     "source": [
+      "def add_project_members(site, rows):",
+      "    # Each user (by username or name) as a direct project member with the role's access level, or an existing",
+      "    # member's role changed; the project's members page then lists them.",
+      "    csrf = token(site)",
+      "    for row in rows:",
+      "        record = project(site, row['project_page_url'])",
+      "        person = user(site, row.get('username'))",
+      "        add_member(site, 'projects', record['id'], row, person, role_level(site, row.get('role')), csrf)",
+      "        site.confirm(row, landing_url=record['web_url'] + '/-/project_members')"
+     ]
+    }
+   },
+   "logical": {
+    "description": "Members and roles for the specified project."
+   },
+   "entry_keys": [
+    "project_page_url"
+   ],
+   "navigation_keys": []
+  },
+  "user_profile": {
+   "start_url": "__GITLAB__/-/profile",
+   "columns": [
+    "profile_page_url",
+    "username",
+    "name",
+    "email",
+    "homepage_url",
+    "rss_token"
+   ],
+   "notes": {
+    "columns": {
+     "profile_page_url": {
+      "description": "Profile settings URL for the logged-in user."
+     },
+     "rss_token": {
+      "description": "Personal RSS feed token shown on the account page when expanded."
+     }
+    }
+   },
+   "endpoint_read": {
+    "url": {
+     "source": "fixed",
+     "fixed": "/dashboard/activity",
+     "landing": "/dashboard/activity"
+    },
+    "param_bindings": [],
+    "access_keys": [
+     "profile_page_url"
+    ],
+    "fields": {
+     "profile_page_url": {
+      "selector": "a.header-user-dropdown-toggle",
+      "attr": "href"
+     },
+     "username": {
+      "selector": "li.header-user a[class*='line-height-20']",
+      "transform": "username"
+     },
+     "name": {
+      "selector": "li.header-user a[class*='line-height-20']"
+     },
+     "email": {
+      "value": ""
+     },
+     "homepage_url": {
+      "value": ""
+     },
+     "rss_token": {
+      "selector": "a[href*='projects.atom']",
+      "attr": "href",
+      "transform": "feed_token"
+     }
+    }
+   },
+   "update": {
+    "columns": [
+     "status",
+     "homepage_url"
+    ],
+    "start_url": "__GITLAB__/-/profile",
+    "goal": "On the Edit profile page (User Settings > Profile): to set a status, click the 'Set status' button near the top, type the status message in the modal, and confirm with the modal's 'Set status' button. To change the homepage URL, type the given URL into the 'Website url' field and click 'Update profile settings' at the bottom of the form. Finish when the page confirms the update.",
+    "endpoint_binding": {
+     "method": "POST",
+     "source_url": "__GITLAB__/-/profile",
+     "form_selector": "form[action='/-/profile']",
+     "payload_selectors": [
+      {
+       "selector": "input[name='user[website_url]']",
+       "value": "$value:homepage_url",
+       "when_present": [
+        "homepage_url"
+       ]
+      },
+      {
+       "selector": "input[name='user[status][message]']",
+       "value": "$value:status",
+       "when_present": [
+        "status"
+       ]
+      },
+      {
+       "selector": "input[name='_method']",
+       "value": "put"
+      }
+     ],
+     "navigate_after": true,
+     "verification_hints": {
+      "status_codes": [
+       200,
+       302
+      ]
+     }
+    },
+    "script": {
+     "library": "gitlab",
+     "source": [
+      "def update_profile(site, rows):",
+      "    # My status message through the user status API; the homepage (Website URL) through the Edit profile form,",
+      "    # whose save GitLab's profile page shows. The profile page then shows both.",
+      "    csrf = token(site)",
+      "    for row in rows:",
+      "        changes = [column for column in ('status', 'homepage_url') if column in row.new]",
+      "        site.check(changes, 'nothing to update: set status or homepage_url')",
+      "        for column in changes:",
+      "            last = column == changes[-1]",
+      "            if column == 'status':",
+      "                send(site, 'PUT', '/user/status', row, csrf, {'message': normalize_text(row.new['status'])}, commit=last)",
+      "            else:",
+      "                # GitLab's Website URL must be a full URL (a bare host can fail with \"Website url is not a valid",
+      "                # URL\"); the profile shows it without the scheme.",
+      "                url = normalize_text(row.new['homepage_url'])",
+      "                if url and not re.match(r'(?i)^[a-z][a-z0-9+.-]*://', url):",
+      "                    url = 'https://' + url",
+      "                form = site.get('/-/profile').form(\"form[action='/-/profile']\")",
+      "                form['user[website_url]'] = url",
+      "                shown = site.post(form.action, rows=row, form=form, commit=last)",
+      "                problem = shown.text('#error_explanation, .gl-alert-danger .gl-alert-body', optional=True)",
+      "                site.check(not problem, f'the profile form answered: {problem}')",
+      "        mine = me(site)",
+      "        if 'status' in changes:",
+      "            shown = site.get(api('/user/status')).json() or {}",
+      "            site.check(normalize_text(shown.get('message')) == normalize_text(row.new['status']),",
+      "                       'my status does not show the message')",
+      "        if 'homepage_url' in changes:",
+      "            def bare(url):",
+      "                return re.sub(r'^https?://', '', normalize_text(url)).rstrip('/').casefold()",
+      "            site.check(bare(mine.get('website_url')) == bare(row.new['homepage_url']), 'my profile does not show the homepage URL')",
+      "        site.confirm(row, landing_url=mine['web_url'])"
+     ]
+    }
+   },
+   "logical": {
+    "description": "Current authenticated user's profile and preferences."
+   },
+   "entry_keys": [],
+   "navigation_keys": [
+    "profile_page_url"
+   ]
+  },
+  "user_profiles": {
+   "start_url": "__GITLAB__/search",
+   "columns": [
+    "profile_page_url",
+    "username",
+    "name"
+   ],
+   "notes": {
+    "columns": {
+     "profile_page_url": {
+      "description": "Public user profile URL and access key for user_profile_details."
+     },
+     "username": {
+      "description": "GitLab @account name shown beneath the display name."
+     },
+     "name": {
+      "description": "Public display name of the GitLab user."
+     }
+    }
+   },
+   "endpoint_read": {
+    "url": {
+     "source": "fixed",
+     "fixed": "/search?scope=users",
+     "landing": "/search?scope=users"
+    },
+    "param_bindings": [
+     {
+      "match": "semantic_like(name, $kw)",
+      "param": "search",
+      "value": "$kw",
+      "approximate": true
+     },
+     {
+      "match": "name = '$v'",
+      "param": "search",
+      "value": "$v",
+      "approximate": true
+     },
+     {
+      "match": "username = '$v'",
+      "param": "search",
+      "value": "$v",
+      "approximate": true
+     }
+    ],
+    "pagination": {
+     "page_param": "page",
+     "next_selector": ".gl-pagination a[rel='next']"
+    },
+    "access_keys": [
+     "profile_page_url"
+    ],
+    "row_selector": "li:has(.user-info)",
+    "fields": {
+     "profile_page_url": {
+      "selector": ".user-info a[href]",
+      "attr": "href"
+     },
+     "username": {
+      "selector": ".user-info .cgray",
+      "transform": "username"
+     },
+     "name": {
+      "selector": ".user-info .item-title"
+     }
+    },
+    "empty_markers": [
+     ".search_box"
+    ]
+   },
+   "logical": {
+    "description": "Directory of public user profiles.",
+    "efficiency_notes": [
+     "Constrain name or username (= or semantic_like(name, ...)): the read searches users for that text, matching display names approximately."
+    ]
+   },
+   "entry_keys": [],
+   "navigation_keys": [
+    "profile_page_url"
+   ]
+  },
+  "user_profile_details": {
+   "start_url": "{profile_page_url}",
+   "columns": [
+    "profile_page_url",
+    "username",
+    "user_id",
+    "name",
+    "location",
+    "followers"
+   ],
+   "notes": {
+    "table": "No email here: a user's email comes from contributors, when available. A profile page (<base>/<username>) has tabs at <base>/users/<username>/<tab> for activity, groups, contributed, projects, starred, snippets, followers and following. The projects tab (Personal projects) lists every project in that user's namespace, forks included, 20 a page, by last update time, newest first: the explore listing's update order, which projects.updated_at does not reproduce.",
+    "columns": {
+     "profile_page_url": {
+      "description": "Concrete public profile URL; an already supplied URL may bind directly."
+     },
+     "username": {
+      "description": "GitLab account name without the @ prefix."
+     },
+     "location": {
+      "description": "Public location string from the profile header."
+     },
+     "followers": {
+      "description": "Integer follower count shown in the profile header ('N followers'); user_followers lists those users, and user_following the users this user follows (the header's 'N following')."
+     },
+     "user_id": {
+      "description": "GitLab's numeric user ID, shown on the profile as 'User ID: N' (the users API's id)."
+     }
+    }
+   },
+   "endpoint_read": {
+    "url": {
+     "source": "access_key",
+     "key": "profile_page_url"
+    },
+    "param_bindings": [],
+    "access_keys": [
+     "profile_page_url"
+    ],
+    "fields": {
+     "username": {
+      "selector": ".profile-header .user-info .gl-text-gray-900 .middle-dot-divider:first-child",
+      "transform": "username"
+     },
+     "name": {
+      "selector": ".profile-header h1[itemprop=name]"
+     },
+     "location": {
+      "selector": "[itemprop=addressLocality]"
+     },
+     "followers": {
+      "selector": "a[href*='/followers']",
+      "transform": "int"
+     },
+     "user_id": {
+      "selector": "button[aria-label='Copy user ID']",
+      "attr": "data-clipboard-text",
+      "transform": "int"
+     }
+    }
+   },
+   "logical": {
+    "description": "Public details of an individual user."
+   },
+   "entry_keys": [
+    "profile_page_url"
+   ],
+   "navigation_keys": []
+  },
+  "my_issues": {
+   "start_url": "__GITLAB__/dashboard/issues",
+   "columns": [
+    "issue_page_url",
+    "project_id",
+    "iid",
+    "title",
+    "state",
+    "author",
+    "labels",
+    "created_at",
+    "updated_at",
+    "comments_count"
+   ],
+   "notes": {
+    "table": "Account-scoped issue relation: every issue assigned to the logged-in user (byteblaze) across all projects. Use this table whenever a task refers to issues assigned to the current user; do NOT enumerate issues per project, which is the slow issues table.",
+    "columns": {
+     "issue_page_url": {
+      "description": "Canonical issue URL from the API web_url field."
+     },
+     "state": {
+      "description": "Issue state: 'opened' or 'closed'."
+     },
+     "author": {
+      "description": "Issue author username."
+     },
+     "labels": {
+      "description": "Comma-joined label names."
+     },
+     "comments_count": {
+      "description": "user_notes_count from the API: total discussion notes on the issue."
+     },
+     "project_id": {
+      "description": "GitLab's numeric ID of the issue's project; projects.project_id holds the same number."
+     }
+    }
+   },
+   "endpoint_read": {
+    "url": {
+     "source": "fixed",
+     "fixed": "/api/v4/issues?scope=assigned_to_me&per_page=100",
+     "landing": "/dashboard/issues?assignee_username=byteblaze"
+    },
+    "pagination": {
+     "page_param": "page",
+     "max_page_size": 100,
+     "short_page_ends": true
+    },
+    "param_bindings": [],
+    "access_keys": [
+     "issue_page_url"
+    ],
+    "json_records": {
+     "note": "response body is a top-level JSON list"
+    },
+    "fields": {
+     "issue_page_url": {
+      "json_key": "web_url"
+     },
+     "project_id": {
+      "json_key": "project_id",
+      "transform": "int"
+     },
+     "iid": {
+      "json_key": "iid",
+      "transform": "int"
+     },
+     "title": {
+      "json_key": "title"
+     },
+     "state": {
+      "json_key": "state"
+     },
+     "author": {
+      "json_key": "author.username"
+     },
+     "labels": {
+      "json_key": "labels"
+     },
+     "created_at": {
+      "json_key": "created_at"
+     },
+     "updated_at": {
+      "json_key": "updated_at"
+     },
+     "comments_count": {
+      "json_key": "user_notes_count",
+      "transform": "int"
+     }
+    }
+   },
+   "logical": {
+    "description": "Issues scoped to the current authenticated user.",
+    "navigation_notes": [
+     "Issues assigned to the user: __GITLAB__/dashboard/issues?assignee_username=byteblaze. Return the URL as page_url."
+    ]
+   },
+   "entry_keys": [],
+   "navigation_keys": [
+    "issue_page_url"
+   ]
+  },
+  "my_merge_requests": {
+   "start_url": "__GITLAB__/dashboard/merge_requests",
+   "columns": [
+    "merge_request_page_url",
+    "project_id",
+    "iid",
+    "title",
+    "state",
+    "author",
+    "assignee",
+    "reviewer",
+    "source_branch",
+    "target_branch",
+    "created_at",
+    "updated_at",
+    "comments_count"
+   ],
+   "notes": {
+    "table": "Account-scoped merge-request relation: MRs assigned to the logged-in user (byteblaze) across all projects. Use this table when a task refers to MRs assigned to the current user (merge requests to review are my_review_requests); do NOT enumerate the per-project merge_requests table.",
+    "columns": {
+     "merge_request_page_url": {
+      "description": "Canonical MR URL from the API web_url field. It is the project's page URL followed by /-/merge_requests/<iid>, so the part before /-/ matches projects.page_url (project_id is GitLab's numeric project ID, the same number as projects.project_id)."
+     },
+     "assignee": {
+      "description": "First assignee username."
+     },
+     "reviewer": {
+      "description": "First reviewer username."
+     },
+     "project_id": {
+      "description": "GitLab's numeric ID of the merge request's project; projects.project_id holds the same number."
+     }
+    }
+   },
+   "endpoint_read": {
+    "url": {
+     "source": "fixed",
+     "fixed": "/api/v4/merge_requests?scope=assigned_to_me&per_page=100",
+     "landing": "/dashboard/merge_requests?assignee_username=byteblaze"
+    },
+    "pagination": {
+     "page_param": "page",
+     "max_page_size": 100,
+     "short_page_ends": true
+    },
+    "param_bindings": [],
+    "access_keys": [
+     "merge_request_page_url"
+    ],
+    "json_records": {
+     "note": "response body is a top-level JSON list"
+    },
+    "fields": {
+     "merge_request_page_url": {
+      "json_key": "web_url"
+     },
+     "project_id": {
+      "json_key": "project_id",
+      "transform": "int"
+     },
+     "iid": {
+      "json_key": "iid",
+      "transform": "int"
+     },
+     "title": {
+      "json_key": "title"
+     },
+     "state": {
+      "json_key": "state"
+     },
+     "author": {
+      "json_key": "author.username"
+     },
+     "assignee": {
+      "json_key": "assignees.0.username"
+     },
+     "reviewer": {
+      "json_key": "reviewers.0.username"
+     },
+     "source_branch": {
+      "json_key": "source_branch"
+     },
+     "target_branch": {
+      "json_key": "target_branch"
+     },
+     "created_at": {
+      "json_key": "created_at"
+     },
+     "updated_at": {
+      "json_key": "updated_at"
+     },
+     "comments_count": {
+      "json_key": "user_notes_count",
+      "transform": "int"
+     }
+    }
+   },
+   "logical": {
+    "description": "Merge requests scoped to the current authenticated user.",
+    "navigation_notes": [
+     "Merge requests assigned to the user: __GITLAB__/dashboard/merge_requests?assignee_username=byteblaze. Return the URL as page_url."
+    ]
+   },
+   "entry_keys": [],
+   "navigation_keys": [
+    "merge_request_page_url"
+   ]
+  },
+  "issue_comments": {
+   "start_url": "{issue_page_url}",
+   "columns": [
+    "issue_page_url",
+    "body",
+    "author",
+    "created_at"
+   ],
+   "notes": {
+    "table": "Comments on one issue: a read lists its discussion comments in time order (author's username, time; system notes such as 'approved' are left out), so the last comment is the latest reply. INSERT posts a new comment with the given body on the issue (the URL in the same statement).",
+    "columns": {
+     "issue_page_url": {
+      "description": "Target issue URL the INSERT must provide, usually resolved through issues."
+     },
+     "body": {
+      "description": "Comment text to post."
+     },
+     "author": {
+      "description": "The comment author's username."
+     },
+     "created_at": {
+      "description": "When the comment was posted."
+     }
+    }
+   },
+   "insert": {
+    "columns": [
+     "issue_page_url",
+     "body"
+    ],
+    "start_url": "{issue_page_url}",
+    "goal": "On the issue page, scroll to the discussion comment box at the bottom (the 'Write' tab textarea), type the body text exactly as given, then click the 'Comment' button. Finish when the new comment appears in the discussion list.",
+    "script": {
+     "library": "gitlab",
+     "source": [
+      "def comment_on_issues(site, rows):",
+      "    # Each comment through the issue notes API; the issue's notes then hold it.",
+      "    csrf = token(site)",
+      "    for row in rows:",
+      "        path, iid = item_ref(site, row['issue_page_url'], 'issues')",
+      "        record = project(site, path)",
+      "        body = str(row.get('body') or '')",
+      "        site.check(body.strip(), 'a comment needs a body')",
+      "        note = send(site, 'POST', f\"/projects/{record['id']}/issues/{iid}/notes\", row, csrf, {'body': body})",
+      "        shown = site.get(api(f\"/projects/{record['id']}/issues/{iid}/notes/{note['id']}\")).json()",
+      "        site.check(same_text(shown.get('body'), body), 'the issue does not show the comment')",
+      "        issue = site.get(api(f\"/projects/{record['id']}/issues/{iid}\")).json()",
+      "        site.confirm(row, landing_url=issue['web_url'])"
+     ]
+    }
+   },
+   "logical": {
+    "description": "Discussion comments on an issue."
+   },
+   "entry_keys": [
+    "issue_page_url"
+   ],
+   "navigation_keys": [],
+   "endpoint_read": {
+    "access_keys": [
+     "issue_page_url"
+    ],
+    "script": {
+     "library": "gitlab",
+     "source": [
+      "def read_issue_comments(site, keys):",
+      "    # Each issue's discussion comments in time order (system notes left out), with their authors' usernames.",
+      "    rows = []",
+      "    for url in dict.fromkeys(key['issue_page_url'] for key in keys if key.get('issue_page_url')):",
+      "        path, iid = item_ref(site, url, 'issues')",
+      "        record = project(site, path)",
+      "        notes = site.get(api(f\"/projects/{record['id']}/issues/{iid}/notes\"),",
+      "                         params={'sort': 'asc', 'order_by': 'created_at', 'per_page': 100}).json()",
+      "        for note in notes:",
+      "            if not note.get('system'):",
+      "                rows.append({'issue_page_url': url, 'body': note['body'],",
+      "                             'author': note['author']['username'], 'created_at': note['created_at']})",
+      "    return rows"
+     ]
+    }
+   }
+  },
+  "merge_request_comments": {
+   "start_url": "{merge_request_page_url}",
+   "columns": [
+    "merge_request_page_url",
+    "body",
+    "author",
+    "created_at"
+   ],
+   "notes": {
+    "table": "Comments on one merge request, read as issue_comments reads an issue's (same columns). INSERT posts a new comment with the given body on the merge request (the URL in the same statement).",
+    "columns": {
+     "merge_request_page_url": {
+      "description": "Target MR URL the INSERT must provide, usually resolved through merge_requests or my_merge_requests."
+     }
+    }
+   },
+   "insert": {
+    "columns": [
+     "merge_request_page_url",
+     "body"
+    ],
+    "start_url": "{merge_request_page_url}",
+    "goal": "On the merge request page, scroll to the discussion comment box ('Write' tab textarea), type the body text exactly as given, then click the 'Comment' button. Finish when the new comment appears in the discussion list.",
+    "script": {
+     "library": "gitlab",
+     "source": [
+      "def comment_on_merge_requests(site, rows):",
+      "    # Each comment through the merge request notes API; the merge request's notes then hold it.",
+      "    csrf = token(site)",
+      "    for row in rows:",
+      "        path, iid = item_ref(site, row['merge_request_page_url'], 'merge_requests')",
+      "        record = project(site, path)",
+      "        body = str(row.get('body') or '')",
+      "        site.check(body.strip(), 'a comment needs a body')",
+      "        note = send(site, 'POST', f\"/projects/{record['id']}/merge_requests/{iid}/notes\", row, csrf, {'body': body})",
+      "        shown = site.get(api(f\"/projects/{record['id']}/merge_requests/{iid}/notes/{note['id']}\")).json()",
+      "        site.check(same_text(shown.get('body'), body), 'the merge request does not show the comment')",
+      "        merge_request = site.get(api(f\"/projects/{record['id']}/merge_requests/{iid}\")).json()",
+      "        site.confirm(row, landing_url=merge_request['web_url'])"
+     ]
+    }
+   },
+   "logical": {
+    "description": "Discussion comments on a merge request."
+   },
+   "entry_keys": [
+    "merge_request_page_url"
+   ],
+   "navigation_keys": [],
+   "endpoint_read": {
+    "access_keys": [
+     "merge_request_page_url"
+    ],
+    "script": {
+     "library": "gitlab",
+     "source": [
+      "def read_merge_request_comments(site, keys):",
+      "    # Each merge request's discussion comments in time order (GitLab's own system notes, such as \"approved\" or",
+      "    # \"added commits\", left out), with their authors' usernames.",
+      "    rows = []",
+      "    for url in dict.fromkeys(key['merge_request_page_url'] for key in keys if key.get('merge_request_page_url')):",
+      "        path, iid = item_ref(site, url, 'merge_requests')",
+      "        record = project(site, path)",
+      "        notes = site.get(api(f\"/projects/{record['id']}/merge_requests/{iid}/notes\"),",
+      "                         params={'sort': 'asc', 'order_by': 'created_at', 'per_page': 100}).json()",
+      "        for note in notes:",
+      "            if not note.get('system'):",
+      "                rows.append({'merge_request_page_url': url, 'body': note['body'],",
+      "                             'author': note['author']['username'], 'created_at': note['created_at']})",
+      "    return rows"
+     ]
+    }
+   }
+  },
+  "stars": {
+   "start_url": "{project_page_url}",
+   "columns": [
+    "project_page_url"
+   ],
+   "notes": {
+    "table": "A project already starred stays starred, so INSERT needs no NOT EXISTS check.",
+    "columns": {
+     "project_page_url": {
+      "description": "A starred project's URL (an INSERT gives the project to star)."
+     }
+    }
+   },
+   "insert": {
+    "columns": [
+     "project_page_url"
+    ],
+    "start_url": "{project_page_url}",
+    "goal": "Click the 'Star' button in the project header (the button showing a star icon next to the Fork button). Finish when the button indicates the project is starred.",
+    "endpoint_binding": {
+     "method": "POST",
+     "source_url": "{project_page_url}",
+     "url_from": "{project_page_url}",
+     "url_suffix": "/toggle_star.json",
+     "header_selectors": [
+      {
+       "name": "X-CSRF-Token",
+       "selector": "meta[name='csrf-token']",
+       "attr": "content"
+      }
+     ],
+     "navigate_after": "last",
+     "landing_url": "{project_page_url}",
+     "verification_hints": {
+      "status_codes": [
+       200,
+       201,
+       302
+      ]
+     }
+    },
+    "script": {
+     "library": "gitlab",
+     "source": [
+      "def star_projects(site, rows):",
+      "    # Each project through the star API (a project I already starred answers 304 and stays starred);",
+      "    # the project's starrers then list me.",
+      "    csrf = token(site)",
+      "    mine = me(site)",
+      "    for row in rows:",
+      "        record = project(site, row['project_page_url'])",
+      "        send(site, 'POST', f\"/projects/{record['id']}/star\", row, csrf)",
+      "        starrers = site.get(api(f\"/projects/{record['id']}/starrers\"), params={'search': mine['username']}).json()",
+      "        site.check(any(s['user']['id'] == mine['id'] for s in starrers), 'the project does not list me as a starrer')",
+      "        site.confirm(row, landing_url=record['web_url'])"
+     ]
+    }
+   },
+   "logical": {
+    "description": "The current user's starred projects; INSERT stars one."
+   },
+   "entry_keys": [],
+   "navigation_keys": [],
+   "endpoint_read": {
+    "access_keys": [
+     "project_page_url"
+    ],
+    "script": {
+     "library": "gitlab",
+     "source": [
+      "def list_my_stars(site, keys):",
+      "    # The projects I starred, from the starred projects API, 100 a page.",
+      "    mine = me(site)",
+      "    rows, page = [], 1",
+      "    while True:",
+      "        found = site.get(api(f\"/users/{mine['id']}/starred_projects\"), params={'per_page': 100, 'page': page, 'simple': 'true'}).json()",
+      "        rows += [{'project_page_url': p['web_url']} for p in found]",
+      "        if len(found) < 100:",
+      "            return rows",
+      "        page += 1"
+     ]
+    }
+   }
+  },
+  "forks": {
+   "start_url": "{project_page_url}",
+   "columns": [
+    "project_page_url"
+   ],
+   "notes": {
+    "table": "Write-only action relation: one INSERT forks the project into the current user's namespace.",
+    "columns": {
+     "project_page_url": {
+      "description": "Source project URL the INSERT must provide (from projects.page_url or a starrers page)."
+     }
+    }
+   },
+   "insert": {
+    "columns": [
+     "project_page_url"
+    ],
+    "start_url": "{project_page_url}",
+    "goal": "Click the 'Fork' button in the project header. When the namespace selection appears, choose the current user's own namespace (byteblaze). Wait until the newly forked project page loads.",
+    "script": {
+     "library": "gitlab",
+     "source": [
+      "def fork_projects(site, rows):",
+      "    # Each project forked into my namespace; GitLab imports a fork in the background. A fork of the same",
+      "    # project that I already own is kept rather than forked again.",
+      "    csrf = token(site)",
+      "    mine = me(site)",
+      "    for row in rows:",
+      "        source = project(site, row['project_page_url'])",
+      "        mine_forks = site.get(api(f\"/projects/{source['id']}/forks\"), params={'owned': 'true', 'per_page': 100}).json()",
+      "        fork = next((f for f in mine_forks if (f.get('namespace') or {}).get('path') == mine['username']), None)",
+      "        if fork is None:",
+      "            created = send(site, 'POST', f\"/projects/{source['id']}/fork\", row, csrf, {'namespace_path': mine['username']})",
+      "            fork = created",
+      "        fork = wait_imported(site, fork['id'])",
+      "        site.check((fork.get('forked_from_project') or {}).get('id') == source['id'], 'the new project is not a fork of the source')",
+      "        site.confirm(row, landing_url=fork['web_url'])"
+     ]
+    }
+   },
+   "logical": {
+    "description": "Project forks created by the current user."
+   },
+   "entry_keys": [
+    "project_page_url"
+   ],
+   "navigation_keys": []
+  },
+  "follows": {
+   "start_url": "{profile_page_url}",
+   "columns": [
+    "profile_page_url",
+    "username"
+   ],
+   "notes": {
+    "table": "Write-only action relation: one INSERT row follows one user for the current account; an already followed user stays followed.",
+    "columns": {
+     "profile_page_url": {
+      "description": "Target user's public profile URL (from user_profiles)."
+     },
+     "username": {
+      "description": "Write-side only: the user to follow by username or full name, instead of profile_page_url."
+     }
+    }
+   },
+   "insert": {
+    "columns": [
+     "profile_page_url",
+     "username"
+    ],
+    "start_url": "{profile_page_url}",
+    "goal": "Click the 'Follow' button in the profile header. Finish when the button switches to 'Unfollow'.",
+    "script": {
+     "library": "gitlab",
+     "source": [
+      "def follow_users(site, rows):",
+      "    # Each user through the follow API (a user I already follow answers 304); my following list then has them.",
+      "    csrf = token(site)",
+      "    mine = me(site)",
+      "    for row in rows:",
+      "        target = user(site, row['username']) if row.get('username') else profile_user(site, row['profile_page_url'])",
+      "        send(site, 'POST', f\"/users/{target['id']}/follow\", row, csrf)",
+      "        following = site.get(api(f\"/users/{mine['id']}/following\"), params={'per_page': 100}).json()",
+      "        site.check(any(u['id'] == target['id'] for u in following), f\"I do not follow {target['username']}\")",
+      "        site.confirm(row, landing_url=target['web_url'])"
+     ]
+    }
+   },
+   "logical": {
+    "description": "Other users followed by the current user."
+   },
+   "entry_keys": [
+    "profile_page_url"
+   ],
+   "navigation_keys": []
+  },
+  "repository_tree": {
+   "start_url": "{project_page_url}",
+   "columns": [
+    "project_page_url",
+    "path",
+    "name",
+    "type"
+   ],
+   "notes": {
+    "table": "The files and folders in a project's root folder on its default branch (what the project page lists). Use it to find a file's exact name (LICENSE, LICENSE.txt, index.html, README.md) before reading or editing it in repository_files.",
+    "columns": {
+     "path": {
+      "description": "The entry's path in the repository (the name, for root entries)."
+     },
+     "name": {
+      "description": "The file or folder name."
+     },
+     "type": {
+      "description": "'blob' for a file, 'tree' for a folder."
+     }
+    }
+   },
+   "endpoint_read": {
+    "access_keys": [
+     "project_page_url"
+    ],
+    "script": {
+     "library": "gitlab",
+     "source": [
+      "def list_repository_root(site, keys):",
+      "    # Each project's root folder on its default branch (files and folders), as the project page lists it.",
+      "    rows = []",
+      "    for url in dict.fromkeys(key['project_page_url'] for key in keys if key.get('project_page_url')):",
+      "        record = project(site, url)",
+      "        if record.get('empty_repo'):",
+      "            continue",
+      "        for entry in tree(site, record):",
+      "            rows.append({'project_page_url': url, 'path': entry['path'], 'name': entry['name'], 'type': entry['type']})",
+      "    return rows"
+     ]
+    }
+   },
+   "logical": {
+    "description": "Files and folders in a project's repository root."
+   },
+   "entry_keys": [
+    "project_page_url"
+   ],
+   "navigation_keys": []
+  },
+  "repository_files": {
+   "start_url": "{project_page_url}",
+   "columns": [
+    "project_page_url",
+    "file_path",
+    "branch",
+    "content",
+    "license_template",
+    "html_title"
+   ],
+   "notes": {
+    "table": "The files in a project's root folder on its default branch, with their full text. UPDATE commits a new text for an existing file: SET content to the full new text (an expression over content works, e.g. regexp_replace(content, '<title>.*?</title>', '<title>New</title>')). To set or change a project's license, always INSERT INTO repository_files (project_page_url, file_path, license_template) VALUES (<project>, 'LICENSE', '<license>'), or better UPDATE project_license. INSERT also adds any new file with content. An INSERT for a path that already exists on the branch commits the new text over that file instead of failing (a new blank project's README, for one). Paths match exactly, letter case included.",
+    "columns": {
+     "file_path": {
+      "description": "The file's path in the repository (a root folder file's name)."
+     },
+     "branch": {
+      "description": "The branch the text is read from and committed to: the project's default branch."
+     },
+     "content": {
+      "description": "The file's full text."
+     },
+     "license_template": {
+      "description": "Write-side only: a license (MIT, Apache-2.0, GPL-3.0, AGPL-3.0, MPL-2.0, BSD-3-Clause, Unlicense, ...) whose GitLab template text becomes the file's content, with the project name, owner name and year filled in."
+     },
+     "html_title": {
+      "description": "The text of an HTML file's <title> element (NULL for other files). UPDATE repository_files SET html_title = '<new title>' WHERE project_page_url = <project> AND file_path = 'index.html' changes only the title and keeps the rest of the file (never SET content to the title alone)."
+     }
+    }
+   },
+   "endpoint_read": {
+    "access_keys": [
+     "project_page_url"
+    ],
+    "script": {
+     "library": "gitlab",
+     "source": [
+      "def read_repository_files(site, keys):",
+      "    # Every file in each project's root folder on its default branch, with its text (each file's raw view)",
+      "    # when the read uses content; the read's SQL then picks files by path (file_path ILIKE 'LICENSE%').",
+      "    rows = []",
+      "    wanted = not site.columns or {'content', 'html_title'} & {c.casefold() for c in site.columns}",
+      "    for url in dict.fromkeys(key['project_page_url'] for key in keys if key.get('project_page_url')):",
+      "        record = project(site, url)",
+      "        if record.get('empty_repo'):",
+      "            continue",
+      "        branch = record['default_branch']",
+      "        for entry in tree(site, record, branch):",
+      "            if entry['type'] == 'blob':",
+      "                content = raw_file(site, record, entry['path'], branch) if wanted else None",
+      "                title = re.search(r'(?is)<title[^>]*>(.*?)</title>', content or '') if entry['path'].lower().endswith(('.html', '.htm')) else None",
+      "                rows.append({'project_page_url': url, 'file_path': entry['path'], 'branch': branch, 'content': content,",
+      "                             'html_title': normalize_text(title.group(1)) if title else None})",
+      "    return rows"
+     ]
+    }
+   },
+   "update": {
+    "columns": [
+     "content",
+     "license_template",
+     "html_title"
+    ],
+    "start_url": "{project_page_url}/-/blob/{branch}/{file_path}",
+    "goal": "Open the file, click Edit, replace its text with the requested content, and commit the change to the same branch.",
+    "script": {
+     "library": "gitlab",
+     "source": [
+      "def edit_repository_files(site, rows):",
+      "    # Each file's new text committed to its branch through the repository files API: the requested content,",
+      "    # or GitLab's license template of that name with the project's name, my name and this year filled in.",
+      "    # The file's page (blob view) then shows it.",
+      "    csrf = token(site)",
+      "    for row in rows:",
+      "        record = project(site, row['project_page_url'])",
+      "        path = str(row['file_path']).strip('/')",
+      "        branch = normalize_text(row.get('branch')) or record['default_branch']",
+      "        if normalize_text(row.new.get('license_template')):",
+      "            content = license_text(site, record, row.new['license_template'])",
+      "        elif 'html_title' in row.new:",
+      "            # An HTML page's title: the text of its one <title> element, the rest of the file kept.",
+      "            current = raw_file(site, record, path, branch)",
+      "            found = re.findall(r'(?is)<title[^>]*>.*?</title>', current)",
+      "            site.check(len(found) == 1, f'{path} has {len(found)} <title> elements')",
+      "            title = normalize_text(row.new['html_title'])",
+      "            content = current.replace(found[0], re.sub(r'(?is)(<title[^>]*>).*?(</title>)', lambda m: m.group(1) + title + m.group(2), found[0]))",
+      "        else:",
+      "            site.check('content' in row.new and row.new['content'] is not None, 'nothing to update: set content or license_template')",
+      "            content = str(row.new['content'])",
+      "        body = {'branch': branch, 'content': content, 'commit_message': f'Update {path}'}",
+      "        send(site, 'PUT', f\"/projects/{record['id']}/repository/files/{file_url(path)}\", row, csrf, body)",
+      "        site.check(same_text(raw_file(site, record, path, branch), content), 'the file does not show the new text')",
+      "        site.confirm(row, landing_url=f\"{record['web_url']}/-/blob/{branch}/{path}\")"
+     ]
+    }
+   },
+   "insert": {
+    "columns": [
+     "project_page_url",
+     "file_path",
+     "branch",
+     "content",
+     "license_template"
+    ],
+    "start_url": "{project_page_url}",
+    "goal": "Add a new file at the given path with the requested content and commit it to the default branch.",
+    "script": {
+     "library": "gitlab",
+     "source": [
+      "def add_repository_files(site, rows):",
+      "    # Each file committed to the project's default branch (or the given branch) through the repository files",
+      "    # API; a file that already exists there (a new project's README) gets the new text instead. Content is",
+      "    # the given text or GitLab's license template of that name.",
+      "    csrf = token(site)",
+      "    for row in rows:",
+      "        record = project(site, row['project_page_url'])",
+      "        record = wait_imported(site, record['id'])",
+      "        path = str(row.get('file_path') or '').strip('/')",
+      "        site.check(path, 'a file needs a file_path')",
+      "        branch = normalize_text(row.get('branch')) or record.get('default_branch') or 'main'",
+      "        if normalize_text(row.get('license_template')):",
+      "            content = license_text(site, record, row['license_template'])",
+      "        else:",
+      "            content = str(row.get('content') or '')",
+      "        folder = path.rpartition('/')[0]",
+      "        listed = [] if record.get('empty_repo') else site.get(",
+      "            api(f\"/projects/{record['id']}/repository/tree\"),",
+      "            params={'ref': branch, 'per_page': 100, **({'path': folder} if folder else {})}).json()",
+      "        exists = any(e['path'] == path and e['type'] == 'blob' for e in listed)",
+      "        license_file = re.compile(r'(?i)^(licen[cs]e|copying)([.-][\\w.]+)?$')",
+      "        if row.get('license_template') and license_file.match(path) and not exists:",
+      "            # A repository has one license file: a license written to LICENSE replaces an existing LICENSE.txt.",
+      "            current = [e['path'] for e in listed if e['type'] == 'blob' and license_file.match(e['name'])]",
+      "            if current:",
+      "                path, exists = current[0], True",
+      "        body = {'branch': branch, 'content': content, 'commit_message': f\"{'Update' if exists else 'Add'} {path}\"}",
+      "        send(site, 'PUT' if exists else 'POST', f\"/projects/{record['id']}/repository/files/{file_url(path)}\", row, csrf, body)",
+      "        site.check(same_text(raw_file(site, record, path, branch), content), 'the file does not show the new text')",
+      "        site.confirm(row, landing_url=f\"{record['web_url']}/-/blob/{branch}/{path}\")"
+     ]
+    }
+   },
+   "logical": {
+    "description": "A repository file's text on its default branch; UPDATE/INSERT commit new text."
+   },
+   "entry_keys": [
+    "project_page_url"
+   ],
+   "navigation_keys": []
+  },
+  "milestones": {
+   "start_url": "{project_page_url}/-/milestones",
+   "columns": [
+    "project_page_url",
+    "milestone_page_url",
+    "title",
+    "description",
+    "start_date",
+    "due_date",
+    "state"
+   ],
+   "notes": {
+    "table": "A project's milestones (open and closed) with their start and due dates. INSERT creates a milestone: title, optional description, start_date and due_date as DATEs. Columns described elsewhere: state as in issues.",
+    "columns": {
+     "milestone_page_url": {
+      "description": "The milestone's own page."
+     },
+     "title": {
+      "description": "Milestone title."
+     },
+     "description": {
+      "description": "Milestone description."
+     },
+     "start_date": {
+      "description": "Start date (DATE)."
+     },
+     "due_date": {
+      "description": "Due date (DATE)."
+     }
+    }
+   },
+   "endpoint_read": {
+    "access_keys": [
+     "project_page_url"
+    ],
+    "script": {
+     "library": "gitlab",
+     "source": [
+      "def list_milestones(site, keys):",
+      "    # Each project's milestones (open and closed) with their dates, from the milestones API.",
+      "    rows = []",
+      "    for url in dict.fromkeys(key['project_page_url'] for key in keys if key.get('project_page_url')):",
+      "        record = project(site, url)",
+      "        page = 1",
+      "        while True:",
+      "            found = site.get(api(f\"/projects/{record['id']}/milestones\"), params={'per_page': 100, 'page': page}).json()",
+      "            for m in found:",
+      "                rows.append({'project_page_url': url, 'milestone_page_url': m['web_url'], 'title': m['title'],",
+      "                             'description': m.get('description'), 'start_date': m.get('start_date'),",
+      "                             'due_date': m.get('due_date'), 'state': 'opened' if m.get('state') == 'active' else m.get('state')})",
+      "            if len(found) < 100:",
+      "                return rows",
+      "            page += 1"
+     ]
+    }
+   },
+   "insert": {
+    "columns": [
+     "project_page_url",
+     "title",
+     "description",
+     "start_date",
+     "due_date"
+    ],
+    "start_url": "{project_page_url}/-/milestones/new",
+    "goal": "Fill the New milestone form (title, start date, due date) and click 'Create milestone'.",
+    "script": {
+     "library": "gitlab",
+     "source": [
+      "def create_milestones(site, rows):",
+      "    # Each milestone through the project milestones API, with its start and due dates; the milestone's own",
+      "    # page then shows them.",
+      "    csrf = token(site)",
+      "    for row in rows:",
+      "        record = project(site, row['project_page_url'])",
+      "        title = normalize_text(row.get('title'))",
+      "        site.check(title, 'a milestone needs a title')",
+      "        body = {'title': title, 'description': str(row.get('description') or '')}",
+      "        for column in ('start_date', 'due_date'):",
+      "            value = iso_date(site, row.get(column))",
+      "            if value:",
+      "                body[column] = value",
+      "        created = send(site, 'POST', f\"/projects/{record['id']}/milestones\", row, csrf, body)",
+      "        shown = site.get(api(f\"/projects/{record['id']}/milestones/{created['id']}\")).json()",
+      "        site.check(shown['title'] == title, 'the milestone does not show the title')",
+      "        for column in ('start_date', 'due_date'):",
+      "            site.check(shown.get(column) == body.get(column), f'the milestone does not show the {column}')",
+      "        site.confirm(row, landing_url=shown['web_url'], returned={'milestone_page_url': shown['web_url']})"
+     ]
+    }
+   },
+   "logical": {
+    "description": "Project milestones; INSERT creates one."
+   },
+   "entry_keys": [
+    "project_page_url"
+   ],
+   "navigation_keys": [
+    "milestone_page_url"
+   ]
+  },
+  "groups": {
+   "start_url": "__GITLAB__/groups/new",
+   "columns": [
+    "group_page_url",
+    "name",
+    "path",
+    "visibility"
+   ],
+   "notes": {
+    "table": "The groups this account can see; INSERT creates a group. Add its members with group_members.",
+    "columns": {
+     "group_page_url": {
+      "description": "The group's page (<base>/groups/<path>)."
+     },
+     "name": {
+      "description": "Group name."
+     },
+     "path": {
+      "description": "Optional: the group's URL path (default: the name)."
+     },
+     "visibility": {
+      "description": "private (default), internal or public."
+     }
+    }
+   },
+   "insert": {
+    "columns": [
+     "name",
+     "path",
+     "visibility"
+    ],
+    "start_url": "__GITLAB__/groups/new",
+    "goal": "Create the group on the New group page with the given name and click 'Create group'.",
+    "script": {
+     "library": "gitlab",
+     "source": [
+      "def create_groups(site, rows):",
+      "    # Each group through the groups API (its path is the name when that is a valid path); the group's page",
+      "    # then exists.",
+      "    csrf = token(site)",
+      "    for row in rows:",
+      "        name = normalize_text(row.get('name'))",
+      "        site.check(name, 'a group needs a name')",
+      "        path = slug(row.get('path') or name)",
+      "        visibility = normalize_text(row.get('visibility') or 'private').casefold()",
+      "        site.check(visibility in ('private', 'internal', 'public'), f\"visibility must be private, internal or public, got {row.get('visibility')!r}\")",
+      "        taken = site.get(api('/groups'), params={'search': path, 'all_available': 'true', 'per_page': 100}).json()",
+      "        site.check(not any(g['full_path'].casefold() == path.casefold() for g in taken), f'a group with the path {path!r} exists')",
+      "        created = send(site, 'POST', '/groups', row, csrf, {'name': name, 'path': path, 'visibility': visibility})",
+      "        shown = site.get(api(f\"/groups/{created['id']}\")).json()",
+      "        site.check(shown['full_path'] == path, 'the group has another path')",
+      "        site.confirm(row, landing_url=shown['web_url'], returned={'group_page_url': shown['web_url']})"
+     ]
+    }
+   },
+   "logical": {
+    "description": "Groups; INSERT creates one for the current user."
+   },
+   "entry_keys": [],
+   "navigation_keys": [],
+   "endpoint_read": {
+    "access_keys": [
+     "group_page_url"
+    ],
+    "script": {
+     "library": "gitlab",
+     "source": [
+      "def list_groups(site, keys):",
+      "    # The groups this account can see, from the groups API, 100 a page.",
+      "    rows, page = [], 1",
+      "    while True:",
+      "        found = site.get(api('/groups'), params={'all_available': 'true', 'per_page': 100, 'page': page}).json()",
+      "        rows += [{'group_page_url': g['web_url'], 'name': g['name'], 'path': g['full_path'], 'visibility': g.get('visibility')}",
+      "                 for g in found]",
+      "        if len(found) < 100:",
+      "            return rows",
+      "        page += 1"
+     ]
+    }
+   }
+  },
+  "group_members": {
+   "start_url": "{group_page_url}/-/group_members",
+   "columns": [
+    "group_page_url",
+    "username",
+    "role"
+   ],
+   "notes": {
+    "table": "Write-only action relation: INSERT adds a user to a group as a direct member.",
+    "columns": {
+     "group_page_url": {
+      "description": "The group's page (<base>/groups/<path>), e.g. of a group created in the same plan."
+     },
+     "username": {
+      "description": "The user's username or full name."
+     },
+     "role": {
+      "description": "guest (default), reporter, developer, maintainer or owner."
+     }
+    }
+   },
+   "insert": {
+    "columns": [
+     "group_page_url",
+     "username",
+     "role"
+    ],
+    "start_url": "{group_page_url}/-/group_members",
+    "goal": "On the group's Members page click 'Invite members', choose the user and role, and click 'Invite'.",
+    "script": {
+     "library": "gitlab",
+     "source": [
+      "def add_group_members(site, rows):",
+      "    # Each user (by username or name) as a direct group member with the role's access level; the group's",
+      "    # members page then lists them. A user listed twice is added once.",
+      "    csrf = token(site)",
+      "    for row in rows:",
+      "        path = urlsplit(site.url(row['group_page_url'])).path.strip('/')",
+      "        path = path[len('groups/'):] if path.startswith('groups/') else path",
+      "        path = path.split('/-/')[0]",
+      "        group = site.get(api('/groups/' + quote(path, safe=''))).json()",
+      "        person = user(site, row.get('username'))",
+      "        add_member(site, 'groups', group['id'], row, person, role_level(site, row.get('role')), csrf)",
+      "        site.confirm(row, landing_url=group['web_url'] + '/-/group_members')"
+     ]
+    }
+   },
+   "logical": {
+    "description": "Group memberships; INSERT adds a member."
+   },
+   "entry_keys": [
+    "group_page_url"
+   ],
+   "navigation_keys": []
+  },
+  "contributed_projects": {
+   "start_url": "__GITLAB__/byteblaze",
+   "columns": [
+    "project_page_url",
+    "project_path",
+    "name",
+    "stars",
+    "owned",
+    "contribution_events"
+   ],
+   "notes": {
+    "table": "Projects the current user contributed to: every project in the user's own namespace, plus every project where the user's activity shows work (pushes, issues, merge requests, comments; joining a project is not a contribution), with its star count.",
+    "columns": {
+     "project_page_url": {
+      "description": "The project's page URL."
+     },
+     "project_path": {
+      "description": "Namespace/project path, e.g. a11yproject/a11yproject.com."
+     },
+     "name": {
+      "description": "Project name."
+     },
+     "stars": {
+      "description": "The project's star count."
+     },
+     "owned": {
+      "description": "True when the project is in the user's own namespace."
+     },
+     "contribution_events": {
+      "description": "How many of the user's activity events are on the project (0 for an own project without recorded activity)."
+     }
+    }
+   },
+   "endpoint_read": {
+    "access_keys": [
+     "project_page_url"
+    ],
+    "script": {
+     "library": "gitlab",
+     "source": [
+      "def list_contributed_projects(site, keys):",
+      "    # Projects I contributed to: those in my own namespace, and those where my activity events show work",
+      "    # (pushes, issues, merge requests, comments; joining a project is not a contribution), with star counts.",
+      "    mine = me(site)",
+      "    work, page = {}, 1",
+      "    while True:",
+      "        events = site.get(api(f\"/users/{mine['id']}/events\"), params={'per_page': 100, 'page': page}).json()",
+      "        for event in events:",
+      "            if event.get('project_id') and event.get('action_name') not in ('joined', 'left', 'expired'):",
+      "                work[event['project_id']] = work.get(event['project_id'], 0) + 1",
+      "        if len(events) < 100:",
+      "            break",
+      "        page += 1",
+      "    rows = []",
+      "    for p in all_projects(site):",
+      "        own = (p.get('namespace') or {}).get('full_path') == mine['username']",
+      "        if own or p['id'] in work:",
+      "            rows.append({'project_page_url': p['web_url'], 'project_path': p['path_with_namespace'], 'name': p['name'],",
+      "                         'stars': p.get('star_count'), 'owned': own, 'contribution_events': work.get(p['id'], 0)})",
+      "    return rows"
+     ]
+    }
+   },
+   "logical": {
+    "description": "Projects the current user contributed to, with star counts."
+   },
+   "entry_keys": [],
+   "navigation_keys": [
+    "project_page_url"
+   ]
+  },
+  "labels": {
+   "start_url": "{project_page_url}/-/labels",
+   "columns": [
+    "project_page_url",
+    "name",
+    "description",
+    "open_issues_count",
+    "issues_page_url"
+   ],
+   "notes": {
+    "table": "A project's issue labels with their exact names and descriptions, plus 'None' (issues without labels). GitLab projects sort issues into kinds with labels, and a label's issue list page is found with SELECT issues_page_url AS page_url FROM labels WHERE project_page_url = <project> AND semantic_like(name, '<kind>'). Add &state=opened to the URL for open issues and &search=<words> for a topic within the kind.",
+    "columns": {
+     "name": {
+      "description": "Exact label name (labels are project-specific)."
+     },
+     "description": {
+      "description": "Label description."
+     },
+     "open_issues_count": {
+      "description": "Open issues with this label."
+     },
+     "issues_page_url": {
+      "description": "The project's issue list filtered by this label."
+     }
+    }
+   },
+   "endpoint_read": {
+    "access_keys": [
+     "project_page_url"
+    ],
+    "script": {
+     "library": "gitlab",
+     "source": [
+      "def list_labels(site, keys):",
+      "    # Each project's labels with their open issue counts and the URL of the project's issue list filtered by",
+      "    # that label (the list GitLab's label links open).",
+      "    rows = []",
+      "    for url in dict.fromkeys(key['project_page_url'] for key in keys if key.get('project_page_url')):",
+      "        record = project(site, url)",
+      "        page = 1",
+      "        while True:",
+      "            found = site.get(api(f\"/projects/{record['id']}/labels\"), params={'per_page': 100, 'page': page,",
+      "                                                                            'with_counts': 'true'}).json()",
+      "            for label in found:",
+      "                rows.append({'project_page_url': url, 'name': label['name'], 'description': label.get('description'),",
+      "                             'open_issues_count': label.get('open_issues_count'),",
+      "                             'issues_page_url': f\"{record['web_url']}/-/issues/?label_name[]={quote(label['name'])}\"})",
+      "            if len(found) < 100:",
+      "                break",
+      "            page += 1",
+      "        # GitLab's own filter value for issues without any label.",
+      "        rows.append({'project_page_url': url, 'name': 'None', 'description': 'Issues without any label (GitLab filter)',",
+      "                     'open_issues_count': None, 'issues_page_url': f\"{record['web_url']}/-/issues/?label_name[]=None\"})",
+      "    return rows"
+     ]
+    }
+   },
+   "logical": {
+    "description": "Project labels with their filtered issue lists."
+   },
+   "entry_keys": [
+    "project_page_url"
+   ],
+   "navigation_keys": [
+    "issues_page_url"
+   ]
+  },
+  "my_review_requests": {
+   "start_url": "__GITLAB__/dashboard/merge_requests",
+   "columns": [
+    "merge_request_page_url",
+    "project_id",
+    "iid",
+    "title",
+    "state",
+    "author",
+    "assignee",
+    "reviewer",
+    "source_branch",
+    "target_branch",
+    "created_at",
+    "updated_at",
+    "comments_count",
+    "my_role"
+   ],
+   "notes": {
+    "table": "Merge requests the logged-in user (byteblaze) has to review, across all projects and states: those assigned to the user and those that request the user's review (my_role tells which). Columns as in my_merge_requests, plus my_role.",
+    "columns": {
+     "my_role": {
+      "description": "'assignee', 'reviewer' or 'assignee and reviewer'."
+     }
+    }
+   },
+   "endpoint_read": {
+    "access_keys": [
+     "merge_request_page_url"
+    ],
+    "script": {
+     "library": "gitlab",
+     "source": [
+      "def list_review_work(site, keys):",
+      "    # Merge requests I have to review, across all projects and states: those assigned to me (how review work is",
+      "    # usually given here) and those that request my review, each once, with my role in it.",
+      "    mine = me(site)",
+      "    found = {}",
+      "    for scope, params in (('assignee', {'scope': 'assigned_to_me'}), ('reviewer', {'scope': 'all', 'reviewer_username': mine['username']})):",
+      "        page = 1",
+      "        while True:",
+      "            batch = site.get(api('/merge_requests'), params={**params, 'state': 'all', 'per_page': 100, 'page': page}).json()",
+      "            for m in batch:",
+      "                row = found.setdefault(m['web_url'], {",
+      "                    'merge_request_page_url': m['web_url'], 'project_id': m['project_id'], 'iid': m['iid'],",
+      "                    'title': m['title'], 'state': m['state'], 'author': m['author']['username'],",
+      "                    'assignee': ', '.join(a['username'] for a in m.get('assignees') or []),",
+      "                    'reviewer': ', '.join(r['username'] for r in m.get('reviewers') or []),",
+      "                    'source_branch': m['source_branch'], 'target_branch': m['target_branch'],",
+      "                    'created_at': m['created_at'], 'updated_at': m['updated_at'],",
+      "                    'comments_count': m.get('user_notes_count'), 'my_role': scope})",
+      "                if row['my_role'] != scope:",
+      "                    row['my_role'] = 'assignee and reviewer'",
+      "            if len(batch) < 100:",
+      "                break",
+      "            page += 1",
+      "    return list(found.values())"
+     ]
+    }
+   },
+   "logical": {
+    "description": "Merge requests the current user has to review (assigned or reviewer).",
+    "navigation_notes": [
+     "Merge requests requiring the user's review: __GITLAB__/dashboard/merge_requests?reviewer_username=byteblaze. Return the URL as page_url."
+    ]
+   },
+   "entry_keys": [],
+   "navigation_keys": [
+    "merge_request_page_url"
+   ]
+  },
+  "project_license": {
+   "start_url": "{project_page_url}",
+   "columns": [
+    "project_page_url",
+    "license",
+    "license_file",
+    "branch"
+   ],
+   "notes": {
+    "table": "To make, set or change a project's license, UPDATE project_license SET license = '<license, e.g. MIT, Apache-2.0, GPL-3.0>' WHERE project_page_url = <project>: the project's license file (or a new LICENSE) gets GitLab's own text of that license on the default branch.",
+    "columns": {
+     "license": {
+      "description": "The license's name as GitLab detects it (NULL when none); UPDATE sets a license by name or key (MIT, Apache-2.0, GPL-3.0, AGPL-3.0, MPL-2.0, BSD-3-Clause, Unlicense). Only a license GitLab has a template for can be written: this GitLab has 13 templates, and a few projects carry a detected license without one. A license file GitLab cannot classify reads as Other; its text is in repository_files."
+     },
+     "license_file": {
+      "description": "The license file's path (LICENSE, LICENSE.txt, ...), NULL when the project has none."
+     },
+     "branch": {
+      "description": "The default branch the license file is on."
+     }
+    }
+   },
+   "endpoint_read": {
+    "access_keys": [
+     "project_page_url"
+    ],
+    "script": {
+     "library": "gitlab",
+     "source": [
+      "def read_project_licenses(site, keys):",
+      "    # Each project's license as GitLab detects it, and its license file in the root folder (none when it has none).",
+      "    rows = []",
+      "    license_file = re.compile(r'(?i)^(licen[cs]e|copying)([.-][\\w.]+)?$')",
+      "    for url in dict.fromkeys(key['project_page_url'] for key in keys if key.get('project_page_url')):",
+      "        record = site.get(api('/projects/' + quote(project_path(site, url), safe='')), params={'license': 'true'}).json()",
+      "        files = [] if record.get('empty_repo') else [e['path'] for e in tree(site, record) if e['type'] == 'blob' and license_file.match(e['name'])]",
+      "        rows.append({'project_page_url': url, 'license': (record.get('license') or {}).get('name'),",
+      "                     'license_file': files[0] if files else None, 'branch': record.get('default_branch')})",
+      "    return rows"
+     ]
+    }
+   },
+   "update": {
+    "columns": [
+     "license"
+    ],
+    "start_url": "{project_page_url}",
+    "goal": "Open the project's license file (or Add LICENSE), replace it with the chosen license template, and commit.",
+    "script": {
+     "library": "gitlab",
+     "source": [
+      "def set_project_licenses(site, rows):",
+      "    # Each project's license file rewritten with GitLab's template text of the requested license (its existing",
+      "    # license file, LICENSE.txt or else, or a new LICENSE) on the default branch; the file's page then shows it.",
+      "    csrf = token(site)",
+      "    license_file = re.compile(r'(?i)^(licen[cs]e|copying)([.-][\\w.]+)?$')",
+      "    for row in rows:",
+      "        record = wait_imported(site, project(site, row['project_page_url'])['id'])",
+      "        site.check(normalize_text(row.new.get('license')), 'nothing to update: set license')",
+      "        content = license_text(site, record, row.new['license'])",
+      "        branch = record.get('default_branch') or 'main'",
+      "        listed = [] if record.get('empty_repo') else tree(site, record, branch)",
+      "        current = [e['path'] for e in listed if e['type'] == 'blob' and license_file.match(e['name'])]",
+      "        path = current[0] if current else 'LICENSE'",
+      "        body = {'branch': branch, 'content': content, 'commit_message': f'Update {path}' if current else f'Add {path}'}",
+      "        send(site, 'PUT' if current else 'POST', f\"/projects/{record['id']}/repository/files/{file_url(path)}\", row, csrf, body)",
+      "        site.check(same_text(raw_file(site, record, path, branch), content), 'the license file does not show the new text')",
+      "        site.confirm(row, landing_url=f\"{record['web_url']}/-/blob/{branch}/{path}\")"
+     ]
+    }
+   },
+   "logical": {
+    "description": "A project's license; UPDATE writes a license template."
+   },
+   "entry_keys": [
+    "project_page_url"
+   ],
+   "navigation_keys": []
+  },
+  "branch_commits": {
+   "start_url": "{project_page_url}",
+   "columns": [
+    "project_page_url",
+    "commit_page_url",
+    "sha",
+    "message",
+    "author",
+    "author_email",
+    "created_at",
+    "branch",
+    "description",
+    "counted_branch"
+   ],
+   "notes": {
+    "columns": {
+     "branch": {
+      "description": "The branch name the read asked for (required: bind branch = '<name>')."
+     },
+     "counted_branch": {
+      "description": "The branch actually counted: the named branch, or the project's default branch when it has no branch of that name."
+     }
+    },
+    "table": "Columns as in commits."
+   },
+   "endpoint_read": {
+    "access_keys": [
+     "project_page_url",
+     "branch"
+    ],
+    "script": {
+     "library": "gitlab",
+     "source": [
+      "def list_branch_commits(site, keys):",
+      "    # Each (project, branch) key's commits from the commits API, 100 a page, as commits lists them. A branch name",
+      "    # the project does not have is answered with its default branch; counted_branch says which branch was listed.",
+      "    from datetime import datetime, timezone",
+      "    rows = []",
+      "    for key in keys:",
+      "        url, wanted = key.get('project_page_url'), normalize_text(key.get('branch'))",
+      "        if not url or not wanted:",
+      "            continue",
+      "        record = project(site, url)",
+      "        if record.get('empty_repo'):",
+      "            continue",
+      "        listed = site.get(api(f\"/projects/{record['id']}/repository/branches\"), params={'search': wanted, 'per_page': 100}).json()",
+      "        branch = wanted if any(b['name'] == wanted for b in listed) else record['default_branch']",
+      "        page = 1",
+      "        while True:",
+      "            found = site.get(api(f\"/projects/{record['id']}/repository/commits\"),",
+      "                             params={'ref_name': branch, 'per_page': 100, 'page': page}).json()",
+      "            for c in found:",
+      "                when = datetime.fromisoformat(c['authored_date']).astimezone(timezone.utc)",
+      "                message = str(c.get('message') or '')",
+      "                rows.append({'project_page_url': url, 'commit_page_url': c['web_url'], 'sha': c['id'],",
+      "                             'message': c['title'], 'author': c['author_name'], 'author_email': c['author_email'],",
+      "                             'created_at': when.strftime('%Y-%m-%d %H:%M:%S'), 'branch': wanted,",
+      "                             'counted_branch': branch,",
+      "                             'description': message.split('\\n', 1)[1].strip() if '\\n' in message else ''})",
+      "            if len(found) < 100:",
+      "                break",
+      "            page += 1",
+      "    return rows"
+     ]
+    }
+   },
+   "logical": {
+    "description": "Commits of a project on one named branch."
+   },
+   "entry_keys": [
+    "project_page_url",
+    "branch"
+   ],
+   "navigation_keys": [
+    "commit_page_url"
+   ]
+  },
+  "branch_contributors": {
+   "start_url": "{project_page_url}",
+   "columns": [
+    "project_page_url",
+    "name",
+    "email",
+    "commit_count",
+    "branch",
+    "counted_branch"
+   ],
+   "notes": {
+    "table": "Commit counts per contributor (one row per author email) on one branch a task names: use it whenever a task names a branch. branch and counted_branch as in branch_commits. As in contributors, merge commits are not counted, on any branch."
+   },
+   "endpoint_read": {
+    "access_keys": [
+     "project_page_url",
+     "branch"
+    ],
+    "script": {
+     "library": "gitlab",
+     "source": [
+      "def count_branch_contributors(site, keys):",
+      "    # Each (project, branch) key's contributors with their commit counts, one row per author email. A branch the",
+      "    # project has is counted from its Contributors page (the commits GitLab lists for it); a branch name the project",
+      "    # does not have is answered with its default branch, and counted_branch says which branch was counted.",
+      "    rows = []",
+      "    for key in keys:",
+      "        url, wanted = key.get('project_page_url'), normalize_text(key.get('branch'))",
+      "        if not url or not wanted:",
+      "            continue",
+      "        record = project(site, url)",
+      "        if record.get('empty_repo'):",
+      "            continue",
+      "        listed = site.get(api(f\"/projects/{record['id']}/repository/branches\"), params={'search': wanted, 'per_page': 100}).json()",
+      "        branch = wanted if any(b['name'] == wanted for b in listed) else record['default_branch']",
+      "        if branch == record['default_branch']:",
+      "            people = site.get(api(f\"/projects/{record['id']}/repository/contributors\"),",
+      "                              params={'per_page': 100, 'order_by': 'commits', 'sort': 'desc'}).json()",
+      "            counted = [(p['name'], p['email'], p['commits']) for p in people]",
+      "        else:",
+      "            commits = site.get(f\"{record['web_url']}/-/graphs/{quote(branch, safe='/')}\", params={'format': 'json'}).json()",
+      "            by_email = {}",
+      "            for commit in commits:",
+      "                entry = by_email.setdefault(commit.get('author_email'), {'count': 0, 'names': {}})",
+      "                entry['count'] += 1",
+      "                entry['names'][commit.get('author_name')] = entry['names'].get(commit.get('author_name'), 0) + 1",
+      "            counted = [(max(e['names'], key=e['names'].get), email, e['count']) for email, e in by_email.items()]",
+      "        for name, email, count in counted:",
+      "            rows.append({'project_page_url': url, 'name': name, 'email': email, 'commit_count': count,",
+      "                         'branch': wanted, 'counted_branch': branch})",
+      "    return rows"
+     ]
+    }
+   },
+   "logical": {
+    "description": "Contributors of a project on one named branch."
+   },
+   "entry_keys": [
+    "project_page_url",
+    "branch"
+   ],
+   "navigation_keys": []
+  },
+  "branches": {
+   "start_url": "{project_page_url}/-/branches",
+   "columns": [
+    "project_page_url",
+    "name",
+    "is_default",
+    "merged",
+    "last_commit_title",
+    "last_commit_at",
+    "commits_behind",
+    "commits_ahead"
+   ],
+   "notes": {
+    "table": "Use it to find the exact branch a task describes loosely (by name or last_commit_title) before a merge request or a branch read.",
+    "columns": {
+     "name": {
+      "description": "Exact branch name; match a loose description with semantic_like. GitLab sorts branch names by character code when it orders them by name (as its branches API does with sort=name_asc): capital letters come before lower-case ones, so ORDER BY name gives the site's alphabetical order of branches."
+     },
+     "is_default": {
+      "description": "True for the project's default branch."
+     },
+     "merged": {
+      "description": "True when the branch is merged into the default branch."
+     },
+     "last_commit_title": {
+      "description": "Title of the branch's last commit."
+     },
+     "last_commit_at": {
+      "description": "When the branch's last commit was committed (committer time, which can be later than the authored time commits.created_at holds, e.g. after a rebase). The Branches page (<project page>/-/branches/all) lists branches in this order, newest first, 20 a page; sort=name_asc orders it by name."
+     },
+     "commits_behind": {
+      "description": "How many commits of the default branch this branch does not have, as the Branches page (<project page>/-/branches/all) shows for each branch other than the default: 'N commits behind <default branch>, M commits ahead'. 0 for the default branch."
+     },
+     "commits_ahead": {
+      "description": "How many commits this branch has that the default branch does not (the M of that text). 0 for the default branch."
+     }
+    }
+   },
+   "endpoint_read": {
+    "access_keys": [
+     "project_page_url"
+    ],
+    "script": {
+     "library": "gitlab",
+     "source": [
+      "def list_branches(site, keys):",
+      "    # Each project's branches with their last commit's title and whether each is the default branch. When the read",
+      "    # uses commits_behind or commits_ahead, also how many commits each branch is behind and ahead of the default",
+      "    # branch, from the endpoint the Branches page loads them from (<project page>/-/branches/diverging_commit_counts,",
+      "    # 20 branch names a request, as the page asks).",
+      "    wanted = not site.columns or {'commits_behind', 'commits_ahead'} & {c.casefold() for c in site.columns}",
+      "    rows = []",
+      "    for url in dict.fromkeys(key['project_page_url'] for key in keys if key.get('project_page_url')):",
+      "        record = project(site, url)",
+      "        listed, page = [], 1",
+      "        while True:",
+      "            found = site.get(api(f\"/projects/{record['id']}/repository/branches\"), params={'per_page': 100, 'page': page}).json()",
+      "            for b in found:",
+      "                listed.append({'project_page_url': url, 'name': b['name'], 'is_default': bool(b.get('default')),",
+      "                               'merged': bool(b.get('merged')), 'last_commit_title': (b.get('commit') or {}).get('title'),",
+      "                               'last_commit_at': (b.get('commit') or {}).get('committed_date')})",
+      "            if len(found) < 100:",
+      "                break",
+      "            page += 1",
+      "        if wanted:",
+      "            others = [b['name'] for b in listed if not b['is_default']]",
+      "            counts = {}",
+      "            for start in range(0, len(others), 20):",
+      "                counts.update(site.get(record['web_url'] + '/-/branches/diverging_commit_counts',",
+      "                                       params={'format': 'json', 'names[]': others[start:start + 20]}).json())",
+      "            for b in listed:",
+      "                if b['is_default']:",
+      "                    b['commits_behind'] = b['commits_ahead'] = 0",
+      "                    continue",
+      "                shown = counts.get(b['name']) or {}",
+      "                site.check('behind' in shown and 'ahead' in shown,",
+      "                           f\"the Branches page gives no behind/ahead counts for {b['name']!r} ({shown})\")",
+      "                b['commits_behind'], b['commits_ahead'] = int(shown['behind']), int(shown['ahead'])",
+      "        rows += listed",
+      "    return rows"
+     ]
+    }
+   },
+   "logical": {
+    "description": "Project branches.",
+    "efficiency_notes": [
+     "commits_behind and commits_ahead come with the branch list (one more request per 20 branches, only when the read uses them); they need no branch_commits read."
+    ]
+   },
+   "entry_keys": [
+    "project_page_url"
+   ],
+   "navigation_keys": []
+  },
+  "issue_edits": {
+   "start_url": "{issue_page_url}",
+   "columns": [
+    "issue_page_url",
+    "assignee",
+    "due_date",
+    "state"
+   ],
+   "notes": {
+    "table": "Write-only action relation for changing existing issues: INSERT INTO issue_edits (issue_page_url, assignee) SELECT issue_page_url, '<user>' FROM issues WHERE project_page_url = <project> AND <condition> assigns each selected issue (also due_date, state 'closed'/'opened'). Prefer it to UPDATE issues.",
+    "columns": {
+     "issue_page_url": {
+      "description": "The issue to change (from issues.issue_page_url)."
+     },
+     "assignee": {
+      "description": "Optional: the one user to assign (username, full name or 'me'); GitLab CE keeps one assignee per issue."
+     },
+     "due_date": {
+      "description": "Optional: the due date (DATE)."
+     },
+     "state": {
+      "description": "Optional: 'closed' to close, 'opened' to reopen."
+     }
+    }
+   },
+   "insert": {
+    "columns": [
+     "issue_page_url",
+     "assignee",
+     "due_date",
+     "state"
+    ],
+    "start_url": "{issue_page_url}",
+    "goal": "On the issue page set the requested assignee, due date or state in the sidebar.",
+    "script": {
+     "library": "gitlab",
+     "source": [
+      "def edit_issues(site, rows):",
+      "    # Each row's changes applied to its issue through the issues API: assignee (one user by name or username, 'me'",
+      "    # for myself), due date, state (closed closes it, opened reopens it); the issue page then shows them.",
+      "    csrf = token(site)",
+      "    for row in rows:",
+      "        path, iid = item_ref(site, row['issue_page_url'], 'issues')",
+      "        record = project(site, path)",
+      "        body, assignees = {}, None",
+      "        if normalize_text(row.get('assignee')):",
+      "            assignees = [user(site, name) for name in names(row['assignee'])]",
+      "            site.check(len(assignees) <= 1, 'GitLab CE keeps one assignee per issue')",
+      "            body['assignee_ids'] = [person['id'] for person in assignees]",
+      "        if normalize_text(row.get('due_date')):",
+      "            body['due_date'] = iso_date(site, row['due_date'])",
+      "        if normalize_text(row.get('state')):",
+      "            state = normalize_text(row['state']).casefold()",
+      "            site.check(state in ('closed', 'opened', 'open', 'reopened'), f\"state must be closed or opened, got {row['state']!r}\")",
+      "            body['state_event'] = 'close' if state == 'closed' else 'reopen'",
+      "        site.check(body, 'nothing to change: give assignee, due_date or state')",
+      "        send(site, 'PUT', f\"/projects/{record['id']}/issues/{iid}\", row, csrf, body)",
+      "        shown = site.get(api(f\"/projects/{record['id']}/issues/{iid}\")).json()",
+      "        if assignees is not None:",
+      "            site.check({a['id'] for a in shown.get('assignees') or []} == {p['id'] for p in assignees},",
+      "                       'the issue does not show the requested assignee (GitLab drops one who is not a project member)')",
+      "        if 'due_date' in body:",
+      "            site.check(shown.get('due_date') == body['due_date'], 'the issue does not show the due date')",
+      "        if 'state_event' in body:",
+      "            site.check(shown['state'] == ('closed' if body['state_event'] == 'close' else 'opened'), 'the issue state did not change')",
+      "        site.confirm(row, landing_url=shown['web_url'])"
+     ]
+    }
+   },
+   "logical": {
+    "description": "Changes to existing issues; INSERT applies one."
+   },
+   "entry_keys": [],
+   "navigation_keys": []
+  },
+  "tags": {
+   "start_url": "{project_page_url}/-/tags",
+   "columns": [
+    "project_page_url",
+    "name",
+    "message",
+    "commit_sha",
+    "commit_title",
+    "commit_author",
+    "authored_at",
+    "committed_at",
+    "commit_page_url",
+    "release_notes",
+    "protected"
+   ],
+   "notes": {
+    "table": "Each project's Git tags, as its Tags page (<project page>/-/tags) lists them: one row per tag, with its commit. The project page shows the count as 'N Tags'. A project without tags has no rows (its Tags page says 'Repository has no tags yet.').",
+    "columns": {
+     "name": {
+      "description": "The tag's name, exactly as the Tags page shows it."
+     },
+     "message": {
+      "description": "The tag's own message: set for an annotated tag, empty for a lightweight tag."
+     },
+     "commit_sha": {
+      "description": "Full id (40 hex characters) of the tag's commit; the Tags page shows its first 8 characters."
+     },
+     "commit_title": {
+      "description": "Title line of that commit, as the Tags page shows it next to the short id."
+     },
+     "commit_author": {
+      "description": "That commit's author name as recorded in git."
+     },
+     "authored_at": {
+      "description": "When that commit was authored, in UTC."
+     },
+     "committed_at": {
+      "description": "When that commit was committed (committer time), in UTC; it can differ from authored_at."
+     },
+     "commit_page_url": {
+      "description": "That commit's page."
+     },
+     "release_notes": {
+      "description": "The description of the release made from the tag (the Tags page shows a Release link for such a tag); NULL when the tag has no release."
+     },
+     "protected": {
+      "description": "True for a protected tag."
+     }
+    }
+   },
+   "endpoint_read": {
+    "access_keys": [
+     "project_page_url"
+    ],
+    "script": {
+     "library": "gitlab",
+     "source": [
+      "def list_tags(site, keys):",
+      "    # Each project's tags from the repository tags API, 100 a page (the list its Tags page shows), with the",
+      "    # tag's commit: id, title, author, and authored and committed times in UTC.",
+      "    from datetime import datetime, timezone",
+      "    def utc(value):",
+      "        if not value:",
+      "            return None",
+      "        when = datetime.fromisoformat(str(value).replace('Z', '+00:00'))",
+      "        return when.astimezone(timezone.utc).strftime('%Y-%m-%d %H:%M:%S')",
+      "    rows = []",
+      "    for url in dict.fromkeys(key['project_page_url'] for key in keys if key.get('project_page_url')):",
+      "        record = project(site, url)",
+      "        if record.get('empty_repo'):",
+      "            continue",
+      "        page = 1",
+      "        while True:",
+      "            found = site.get(api(f\"/projects/{record['id']}/repository/tags\"),",
+      "                             params={'per_page': 100, 'page': page}).json()",
+      "            for t in found:",
+      "                c = t.get('commit') or {}",
+      "                rows.append({'project_page_url': url, 'name': t['name'], 'message': t.get('message') or '',",
+      "                             'commit_sha': c.get('id'), 'commit_title': c.get('title'),",
+      "                             'commit_author': c.get('author_name'), 'authored_at': utc(c.get('authored_date')),",
+      "                             'committed_at': utc(c.get('committed_date')), 'commit_page_url': c.get('web_url'),",
+      "                             'release_notes': (t.get('release') or {}).get('description'),",
+      "                             'protected': bool(t.get('protected'))})",
+      "            if len(found) < 100:",
+      "                break",
+      "            page += 1",
+      "    return rows"
+     ]
+    }
+   },
+   "logical": {
+    "description": "Git tags of a project, with each tag's commit.",
+    "navigation_notes": [
+     "A project's Tags page is __GITLAB__/<namespace>/<project>/-/tags: 20 tags a page (page=<n>), by updated date, newest first; sort=name_asc lists them by name. Return the URL as page_url."
+    ]
+   },
+   "entry_keys": [
+    "project_page_url"
+   ],
+   "navigation_keys": []
+  },
+  "issues_by_label": {
+   "start_url": "__GITLAB__/dashboard/issues",
+   "columns": [
+    "label",
+    "issue_page_url",
+    "project_page_url",
+    "project_id",
+    "issue_number",
+    "title",
+    "state",
+    "author",
+    "labels",
+    "created_at",
+    "updated_at",
+    "comments_count"
+   ],
+   "notes": {
+    "table": "Issues (open and closed) of every project this account can see that carry a given label, from the site-wide issue list; one row per requested label and issue, so an issue with two requested labels has a row under each. Label names are exact, and projects that have a label of the same name are all included. created_at and updated_at are UTC.",
+    "columns": {
+     "label": {
+      "description": "The label the read asked for (required: bind label = '<exact label name>' or label IN (...))."
+     },
+     "issue_page_url": {
+      "description": "The issue's page."
+     },
+     "project_page_url": {
+      "description": "The issue's project page URL (matches projects.page_url)."
+     },
+     "project_id": {
+      "description": "GitLab's numeric project ID (projects.project_id)."
+     },
+     "issue_number": {
+      "description": "The issue's number within its project (#N)."
+     },
+     "state": {
+      "description": "'opened' or 'closed'."
+     },
+     "author": {
+      "description": "The issue author's username."
+     },
+     "labels": {
+      "description": "All of the issue's label names, comma-separated."
+     },
+     "comments_count": {
+      "description": "The issue's number of comments, as in issues."
+     }
+    }
+   },
+   "endpoint_read": {
+    "access_keys": [
+     "label"
+    ],
+    "script": {
+     "library": "gitlab",
+     "source": [
+      "def list_issues_by_label(site, keys):",
+      "    # For each requested label, every issue (open and closed) of every project this account can see that",
+      "    # carries it, from the site-wide issues API (scope=all), 100 a page: the dashboard's issue list for that label.",
+      "    rows = []",
+      "    for label in dict.fromkeys(key['label'] for key in keys if key.get('label')):",
+      "        page = 1",
+      "        while True:",
+      "            found = site.get(api('/issues'), params={'scope': 'all', 'state': 'all', 'labels': label,",
+      "                                                     'per_page': 100, 'page': page,",
+      "                                                     'order_by': 'created_at', 'sort': 'desc'}).json()",
+      "            for issue in found:",
+      "                rows.append({'label': label, 'issue_page_url': issue['web_url'],",
+      "                             'project_page_url': issue['web_url'].split('/-/')[0],",
+      "                             'project_id': issue.get('project_id'), 'issue_number': issue['iid'],",
+      "                             'title': issue['title'], 'state': issue['state'],",
+      "                             'author': issue['author']['username'], 'labels': ', '.join(issue.get('labels') or []),",
+      "                             'created_at': issue['created_at'], 'updated_at': issue['updated_at'],",
+      "                             'comments_count': issue.get('user_notes_count')})",
+      "            if len(found) < 100:",
+      "                break",
+      "            page += 1",
+      "    return rows"
+     ]
+    }
+   },
+   "logical": {
+    "description": "Issues of all visible projects that carry a label (site-wide, by label name).",
+    "efficiency_notes": [
+     "One read lists a label's issues across every project, 100 a page; the per-project issues table needs at least two requests per project."
+    ],
+    "navigation_notes": [
+     "The site-wide issue list for a label is __GITLAB__/dashboard/issues?scope=all&state=all&label_name[]=<exact label name> (state=opened|closed|all). Its Open, Closed and All tabs show the counts. Without any filter the page lists nothing ('Please select at least one filter to see results'). Return the URL as page_url."
+    ]
+   },
+   "entry_keys": [
+    "label"
+   ],
+   "navigation_keys": [
+    "issue_page_url"
+   ]
+  },
+  "merge_request_changes": {
+   "start_url": "{merge_request_page_url}/diffs",
+   "columns": [
+    "merge_request_page_url",
+    "project_page_url",
+    "old_path",
+    "new_path",
+    "new_file",
+    "renamed_file",
+    "deleted_file"
+   ],
+   "notes": {
+    "table": "The files a merge request changes, as its Changes tab (<merge request page>/diffs) lists them: one row per changed file. Bind merge_request_page_url to merge requests from merge_requests, my_merge_requests or my_review_requests, or to a literal merge request URL.",
+    "columns": {
+     "merge_request_page_url": {
+      "description": "The merge request's page URL (<project page>/-/merge_requests/<iid>)."
+     },
+     "project_page_url": {
+      "description": "The merge request's project page URL."
+     },
+     "old_path": {
+      "description": "The file's path before the change."
+     },
+     "new_path": {
+      "description": "The file's path after the change."
+     },
+     "new_file": {
+      "description": "True when the merge request adds the file."
+     },
+     "renamed_file": {
+      "description": "True when the merge request renames the file."
+     },
+     "deleted_file": {
+      "description": "True when the merge request deletes the file."
+     }
+    }
+   },
+   "endpoint_read": {
+    "access_keys": [
+     "merge_request_page_url"
+    ],
+    "script": {
+     "library": "gitlab",
+     "source": [
+      "def list_merge_request_changes(site, keys):",
+      "    # Each merge request's changed files from the merge request changes API (one request per merge request):",
+      "    # the list its Changes tab shows. GitLab cuts the list of a very large merge request (overflow); the read",
+      "    # then stops instead of returning a partial list.",
+      "    rows = []",
+      "    for url in dict.fromkeys(key['merge_request_page_url'] for key in keys if key.get('merge_request_page_url')):",
+      "        path, iid = item_ref(site, url, 'merge_requests')",
+      "        found = site.get(api(f\"/projects/{quote(path, safe='')}/merge_requests/{iid}/changes\")).json()",
+      "        site.check(not found.get('overflow'), f'GitLab cut the changed-file list of {url} (overflow)')",
+      "        for change in found.get('changes') or []:",
+      "            rows.append({'merge_request_page_url': url, 'project_page_url': site.url(url).split('/-/')[0],",
+      "                         'old_path': change.get('old_path'), 'new_path': change.get('new_path'),",
+      "                         'new_file': bool(change.get('new_file')), 'renamed_file': bool(change.get('renamed_file')),",
+      "                         'deleted_file': bool(change.get('deleted_file'))})",
+      "    return rows"
+     ]
+    }
+   },
+   "logical": {
+    "description": "Files changed by a merge request.",
+    "navigation_notes": [
+     "A merge request's changed files are on its Changes tab: <merge request page URL>/diffs (e.g. __GITLAB__/<namespace>/<project>/-/merge_requests/<iid>/diffs). Return the URL as page_url."
+    ]
+   },
+   "entry_keys": [
+    "merge_request_page_url"
+   ],
+   "navigation_keys": []
+  },
+  "starrers": {
+   "start_url": "{project_page_url}/-/starrers",
+   "columns": [
+    "project_page_url",
+    "username",
+    "name",
+    "profile_page_url",
+    "starred_since"
+   ],
+   "notes": {
+    "table": "The users who starred each project, as its starrers page (<project page>/-/starrers) lists them: one row per user. The page heads the list with 'N starrers: P public and Q private' and lists the public ones, so when Q is 0 a project has as many rows as projects.stars. A user who starred several projects has a row under each.",
+    "columns": {
+     "project_page_url": {
+      "description": "The starred project's page URL (matches projects.page_url)."
+     },
+     "username": {
+      "description": "The starrer's username, without the @ (as user_profiles.username)."
+     },
+     "name": {
+      "description": "The starrer's display name, as the starrers page shows it."
+     },
+     "profile_page_url": {
+      "description": "The starrer's profile page (<base>/<username>), the access key of user_profile_details."
+     },
+     "starred_since": {
+      "description": "When the user starred the project, in UTC."
+     }
+    }
+   },
+   "endpoint_read": {
+    "access_keys": [
+     "project_page_url"
+    ],
+    "script": {
+     "library": "gitlab",
+     "source": [
+      "def list_starrers(site, keys):",
+      "    # Each project's starrers from the project starrers API, 100 a page: the users its starrers page",
+      "    # (<project page>/-/starrers) lists, with when each starred the project (UTC).",
+      "    from datetime import datetime, timezone",
+      "    def utc(value):",
+      "        if not value:",
+      "            return None",
+      "        when = datetime.fromisoformat(str(value).replace('Z', '+00:00'))",
+      "        return when.astimezone(timezone.utc).strftime('%Y-%m-%d %H:%M:%S')",
+      "    rows = []",
+      "    for url in dict.fromkeys(key['project_page_url'] for key in keys if key.get('project_page_url')):",
+      "        record = project(site, url)",
+      "        page = 1",
+      "        while True:",
+      "            found = site.get(api(f\"/projects/{record['id']}/starrers\"), params={'per_page': 100, 'page': page}).json()",
+      "            for star in found:",
+      "                person = star.get('user') or {}",
+      "                rows.append({'project_page_url': url, 'username': person.get('username'), 'name': person.get('name'),",
+      "                             'profile_page_url': person.get('web_url'), 'starred_since': utc(star.get('starred_since'))})",
+      "            if len(found) < 100:",
+      "                break",
+      "            page += 1",
+      "    return rows"
+     ]
+    }
+   },
+   "logical": {
+    "description": "Users who starred a project.",
+    "efficiency_notes": [
+     "One read lists a project's starrers with one request per 100 of them (plus one project lookup)."
+    ],
+    "navigation_notes": [
+     "A project's starrers page is __GITLAB__/<namespace>/<project>/-/starrers: 20 users a page (page=<n>), sorted by name; the sort menu's other choices are 'Name, descending', 'Recently starred' and 'Oldest starred'. Return the URL as page_url."
+    ]
+   },
+   "entry_keys": [
+    "project_page_url"
+   ],
+   "navigation_keys": [
+    "profile_page_url"
+   ]
+  },
+  "user_followers": {
+   "start_url": "{profile_page_url}",
+   "columns": [
+    "profile_page_url",
+    "follower_username",
+    "follower_name",
+    "follower_profile_page_url"
+   ],
+   "notes": {
+    "table": "The users who follow each user, as the Followers tab of the profile (<base>/users/<username>/followers) lists them: one row per user. The profile header shows the count as 'N followers' (user_profile_details.followers).",
+    "columns": {
+     "profile_page_url": {
+      "description": "The profile page (<base>/<username>) of the user whose Followers tab this is (as user_profiles.profile_page_url); bind it."
+     },
+     "follower_username": {
+      "description": "The follower's username, without the @."
+     },
+     "follower_name": {
+      "description": "The follower's display name."
+     },
+     "follower_profile_page_url": {
+      "description": "The follower's profile page (<base>/<username>)."
+     }
+    }
+   },
+   "endpoint_read": {
+    "access_keys": [
+     "profile_page_url"
+    ],
+    "script": {
+     "library": "gitlab",
+     "source": [
+      "def list_followers(site, keys):",
+      "    # The users who follow each user, from the users API (/users/:id/followers, 100 a page): the list the Followers",
+      "    # tab of the profile (<base>/users/<username>/followers) shows.",
+      "    rows = []",
+      "    for url in dict.fromkeys(key['profile_page_url'] for key in keys if key.get('profile_page_url')):",
+      "        person = profile_user(site, url)",
+      "        page = 1",
+      "        while True:",
+      "            found = site.get(api(f\"/users/{person['id']}/followers\"), params={'per_page': 100, 'page': page}).json()",
+      "            for other in found:",
+      "                rows.append({'profile_page_url': url, 'follower_username': other['username'],",
+      "                             'follower_name': other['name'], 'follower_profile_page_url': other['web_url']})",
+      "            if len(found) < 100:",
+      "                break",
+      "            page += 1",
+      "    return rows"
+     ]
+    }
+   },
+   "logical": {
+    "description": "Followers of a user.",
+    "navigation_notes": [
+     "A user's Followers tab is __GITLAB__/users/<username>/followers. Return the URL as page_url."
+    ]
+   },
+   "entry_keys": [
+    "profile_page_url"
+   ],
+   "navigation_keys": [
+    "follower_profile_page_url"
+   ]
+  },
+  "user_following": {
+   "start_url": "{profile_page_url}",
+   "columns": [
+    "profile_page_url",
+    "followed_username",
+    "followed_name",
+    "followed_profile_page_url"
+   ],
+   "notes": {
+    "table": "The users each user follows, as the Following tab of the profile (<base>/users/<username>/following) lists them: one row per user. The profile header shows the count as 'N following'.",
+    "columns": {
+     "profile_page_url": {
+      "description": "The profile page (<base>/<username>) of the user whose Following tab this is (as user_profiles.profile_page_url); bind it."
+     },
+     "followed_username": {
+      "description": "The followed user's username, without the @."
+     },
+     "followed_name": {
+      "description": "The followed user's display name."
+     },
+     "followed_profile_page_url": {
+      "description": "The followed user's profile page (<base>/<username>)."
+     }
+    }
+   },
+   "endpoint_read": {
+    "access_keys": [
+     "profile_page_url"
+    ],
+    "script": {
+     "library": "gitlab",
+     "source": [
+      "def list_following(site, keys):",
+      "    # The users each user follows, from the users API (/users/:id/following, 100 a page): the list the Following",
+      "    # tab of the profile (<base>/users/<username>/following) shows.",
+      "    rows = []",
+      "    for url in dict.fromkeys(key['profile_page_url'] for key in keys if key.get('profile_page_url')):",
+      "        person = profile_user(site, url)",
+      "        page = 1",
+      "        while True:",
+      "            found = site.get(api(f\"/users/{person['id']}/following\"), params={'per_page': 100, 'page': page}).json()",
+      "            for other in found:",
+      "                rows.append({'profile_page_url': url, 'followed_username': other['username'],",
+      "                             'followed_name': other['name'], 'followed_profile_page_url': other['web_url']})",
+      "            if len(found) < 100:",
+      "                break",
+      "            page += 1",
+      "    return rows"
+     ]
+    }
+   },
+   "logical": {
+    "description": "Users a user follows.",
+    "navigation_notes": [
+     "A user's Following tab is __GITLAB__/users/<username>/following. Return the URL as page_url."
+    ]
+   },
+   "entry_keys": [
+    "profile_page_url"
+   ],
+   "navigation_keys": [
+    "followed_profile_page_url"
+   ]
+  },
+  "merge_request_counts": {
+   "start_url": "{project_page_url}/-/merge_requests",
+   "columns": [
+    "project_page_url",
+    "open_count",
+    "merged_count",
+    "closed_count",
+    "all_count"
+   ],
+   "notes": {
+    "table": "Each project's number of merge requests in each state, as the tabs of its Merge requests page (<project page>/-/merge_requests) show them: Open, Merged, Closed and All, each with its count. One row per project. The merge-request counter on each project row of the explore listing is open_count. A project without any merge request has 0 in all four counts (its Merge requests page shows an empty-state message instead of the tabs).",
+    "columns": {
+     "project_page_url": {
+      "description": "The project's page URL (matches projects.page_url)."
+     },
+     "open_count": {
+      "description": "Open merge requests: the Open tab (state=opened)."
+     },
+     "merged_count": {
+      "description": "Merged merge requests: the Merged tab (state=merged)."
+     },
+     "closed_count": {
+      "description": "Merge requests closed without being merged: the Closed tab (state=closed)."
+     },
+     "all_count": {
+      "description": "Every merge request of the project, whatever its state: the All tab (state=all)."
+     }
+    }
+   },
+   "endpoint_read": {
+    "access_keys": [
+     "project_page_url"
+    ],
+    "script": {
+     "library": "gitlab",
+     "source": [
+      "def count_merge_requests(site, keys):",
+      "    # Each project's merge-request counts per state, from the four tabs of its Merge requests page",
+      "    # (<project page>/-/merge_requests): Open, Merged, Closed and All, each with its counter. One page per project.",
+      "    rows = []",
+      "    for url in dict.fromkeys(key['project_page_url'] for key in keys if key.get('project_page_url')):",
+      "        path = project_path(site, url)",
+      "        page = site.get(f'/{path}/-/merge_requests')",
+      "        if page.soup.select_one('a#state-opened') is None and page.soup.select_one('.empty-state.merge-requests'):",
+      "            # A project without any merge request shows GitLab's empty state ('Merge requests are a place to",
+      "            # propose changes ...') instead of the four tabs: every count is 0.",
+      "            rows.append({'project_page_url': url, 'open_count': 0, 'merged_count': 0, 'closed_count': 0, 'all_count': 0})",
+      "            continue",
+      "        counts = {}",
+      "        for state in ('opened', 'merged', 'closed', 'all'):",
+      "            badge = page.soup.select_one(f'a#state-{state} .gl-tab-counter-badge')",
+      "            site.check(badge is not None, f'the Merge requests page of {path} shows no {state} tab counter')",
+      "            text = normalize_text(badge.get_text()).replace(',', '')",
+      "            site.check(text.isdigit(), f'the {state} tab counter of {path} reads {text!r}')",
+      "            counts[state] = int(text)",
+      "        rows.append({'project_page_url': url, 'open_count': counts['opened'], 'merged_count': counts['merged'],",
+      "                     'closed_count': counts['closed'], 'all_count': counts['all']})",
+      "    return rows"
+     ]
+    }
+   },
+   "logical": {
+    "description": "Merge-request counts per state of a project.",
+    "efficiency_notes": [
+     "One page request per project gives all four counts; prefer it to counting merge_requests rows, which needs one request per 100 merge requests of each project."
+    ],
+    "navigation_notes": [
+     "A project's merge-request list is __GITLAB__/<namespace>/<project>/-/merge_requests?state=opened|merged|closed|all; its tabs show the four counts. Return the URL as page_url."
+    ]
+   },
+   "entry_keys": [
+    "project_page_url"
+   ],
+   "navigation_keys": []
+  }
+ },
+ "script_libraries": {
+  "gitlab": [
+   "import re",
+   "import time",
+   "from datetime import date, datetime",
+   "from urllib.parse import quote, urlsplit",
+   "",
+   "# GitLab's REST API (/api/v4) accepts the browser session for writes when a request carries the CSRF token",
+   "# its own pages use (meta csrf-token); PUT and DELETE go as a POST with X-HTTP-Method-Override.",
+   "ROLES = {'guest': 10, 'reporter': 20, 'developer': 30, 'maintainer': 40, 'owner': 50}",
+   "ME = ('me', 'myself', 'i', 'self', 'current user')",
+   "",
+   "",
+   "def api(path):",
+   "    return '/api/v4' + path",
+   "",
+   "",
+   "def token(site):",
+   "    # The CSRF token GitLab's own pages send with their API calls; the session cookie alone is refused (401).",
+   "    return site.get('/-/profile').attr(\"meta[name='csrf-token']\", 'content')",
+   "",
+   "",
+   "def send(site, method, path, rows, csrf, body=None, commit=True):",
+   "    # One REST call for these rows. A 304 (already starred, already followed) has no body: None.",
+   "    headers = {'X-CSRF-Token': csrf}",
+   "    if method != 'POST':",
+   "        headers['X-HTTP-Method-Override'] = method",
+   "    page = site.post(api(path), rows=rows, json=body or {}, headers=headers, commit=commit)",
+   "    return page.json() if page.response.text.strip() else None",
+   "",
+   "",
+   "def project_path(site, url):",
+   "    # 'namespace/project' of a project page URL or of any page under it (/-/issues, /-/blob/...).",
+   "    path = urlsplit(site.url(url)).path.strip('/').split('/-/')[0].strip('/')",
+   "    site.check(path.count('/') >= 1 and not path.startswith(('users/', 'groups/', 'dashboard/', 'explore/')),",
+   "               f'{url!r} is not a project page')",
+   "    return path",
+   "",
+   "",
+   "def project(site, url):",
+   "    # The project's API record: id, name, path_with_namespace, default_branch, visibility, web_url, ...",
+   "    return site.get(api('/projects/' + quote(project_path(site, url), safe=''))).json()",
+   "",
+   "",
+   "def item_ref(site, url, kind):",
+   "    # (project path, iid) of an issue or merge request page (.../-/issues/<iid>, .../-/merge_requests/<iid>).",
+   "    match = re.search(rf'^/(.+?)/-/{kind}/(\\d+)', urlsplit(site.url(url)).path)",
+   "    site.check(match, f'{url!r} is not a {kind} page')",
+   "    return match.group(1), int(match.group(2))",
+   "",
+   "",
+   "def me(site):",
+   "    return site.get(api('/user')).json()",
+   "",
+   "",
+   "def _starts(name, words):",
+   "    parts = normalize_text(name).casefold().split()",
+   "    return len(parts) >= len(words) and all(part.startswith(word) for part, word in zip(parts, words))",
+   "",
+   "",
+   "def user(site, name):",
+   "    # A user from a username (an @ is ignored), a full name, or the first letters of its words ('Jakub K' for",
+   "    # Jakub Klinkovský); 'me' or 'myself' is the signed-in user.",
+   "    text = normalize_text(name).lstrip('@')",
+   "    site.check(text, 'a user name is empty')",
+   "    if text.casefold() in ME:",
+   "        return me(site)",
+   "    exact = site.get(api('/users'), params={'username': text}).json()",
+   "    if exact:",
+   "        return exact[0]",
+   "    found = site.get(api('/users'), params={'search': text, 'per_page': 100}).json()",
+   "    if len(found) == 1:",
+   "        return found[0]",
+   "    folded = text.casefold()",
+   "    named = [u for u in found if normalize_text(u['name']).casefold() == folded]",
+   "    if len(named) == 1:",
+   "        return named[0]",
+   "    words = folded.split()",
+   "    return site.only([u for u in found if _starts(u['name'], words) or _starts(u['username'], words)],",
+   "                     f'one GitLab user matches {text!r}')",
+   "",
+   "",
+   "def profile_user(site, url):",
+   "    # The user of a profile page URL (/<username> or /users/<username>/...).",
+   "    path = urlsplit(site.url(url)).path.strip('/')",
+   "    if path.startswith('users/'):",
+   "        path = path.split('/')[1]",
+   "    site.check(path and '/' not in path, f'{url!r} is not a user profile page')",
+   "    return user(site, path)",
+   "",
+   "",
+   "def names(value):",
+   "    # The names in a value that may list several ('Abishek, Vinta', 'myself and primer').",
+   "    if isinstance(value, (list, tuple)):",
+   "        return [normalize_text(v) for v in value if normalize_text(v)]",
+   "    parts = re.split(r'\\s*(?:,|;|&|\\band\\b)\\s*', str(value or ''))",
+   "    return [normalize_text(p) for p in parts if normalize_text(p)]",
+   "",
+   "",
+   "# Words tasks use for a role GitLab names otherwise: a collaborator works on the repository (GitHub's",
+   "# collaborators have write access, GitLab's Developer); a plain member gets the invite's default role.",
+   "ROLE_WORDS = {'collaborator': 'developer', 'collaborators': 'developer', 'member': 'guest', 'members': 'guest'}",
+   "",
+   "",
+   "def role_level(site, value, default='guest'):",
+   "    text = normalize_text(value or default).casefold()",
+   "    text = ROLE_WORDS.get(text, text)",
+   "    site.check(text in ROLES, f'role must be one of {sorted(ROLES)}, got {value!r}')",
+   "    return ROLES[text]",
+   "",
+   "",
+   "def iso_date(site, value):",
+   "    # A date value as YYYY-MM-DD (DATE values, ISO text, or 1/16/2023, January 16, 2023).",
+   "    if value is None or str(value).strip() == '':",
+   "        return None",
+   "    if isinstance(value, datetime):",
+   "        return value.date().isoformat()",
+   "    if isinstance(value, date):",
+   "        return value.isoformat()",
+   "    text = normalize_text(value)",
+   "    for fmt in ('%Y-%m-%d', '%m/%d/%Y', '%B %d, %Y', '%b %d, %Y', '%Y/%m/%d'):",
+   "        try:",
+   "            return datetime.strptime(text[:10] if fmt == '%Y-%m-%d' else text, fmt).date().isoformat()",
+   "        except ValueError:",
+   "            pass",
+   "    raise ScriptFailed(f'{value!r} is not a date')",
+   "",
+   "",
+   "def wait_imported(site, project_id, seconds=120):",
+   "    # A fork or a project from a template is imported in the background; it is ready once import_status",
+   "    # is 'finished' ('none' for a project that imports nothing).",
+   "    record = None",
+   "    for _ in range(seconds // 3):",
+   "        record = site.get(api(f'/projects/{project_id}')).json()",
+   "        status = record.get('import_status')",
+   "        if status in ('none', 'finished'):",
+   "            return record",
+   "        if status == 'failed' and record.get('default_branch') and not record.get('empty_repo'):",
+   "            # An old import that GitLab marks failed although the repository is there (it has a default",
+   "            # branch and files): the project is usable.",
+   "            return record",
+   "        site.check(status != 'failed', f\"the project import failed: {record.get('import_error')}\")",
+   "        time.sleep(3)",
+   "    raise ScriptFailed(f\"the project import did not finish (status {record and record.get('import_status')})\")",
+   "",
+   "",
+   "def members(site, kind, owner_id, query):",
+   "    # Direct members of a project or group whose name or username matches the query.",
+   "    return site.get(api(f'/{kind}/{owner_id}/members'), params={'query': query, 'per_page': 100}).json()",
+   "",
+   "",
+   "def add_member(site, kind, owner_id, row, person, level, csrf):",
+   "    # Add a direct member at this access level, or change an existing direct member's level.",
+   "    current = [m for m in members(site, kind, owner_id, person['username']) if m['id'] == person['id']]",
+   "    if not current:",
+   "        send(site, 'POST', f'/{kind}/{owner_id}/members', row, csrf,",
+   "             {'user_id': person['id'], 'access_level': level})",
+   "    elif current[0]['access_level'] != level:",
+   "        send(site, 'PUT', f\"/{kind}/{owner_id}/members/{person['id']}\", row, csrf, {'access_level': level})",
+   "    shown = [m for m in members(site, kind, owner_id, person['username']) if m['id'] == person['id']]",
+   "    site.check(shown and shown[0]['access_level'] == level,",
+   "               f\"{person['username']} is not a member at access level {level}\")",
+   "",
+   "",
+   "def slug(text):",
+   "    # A GitLab path for a name: kept when it is a valid path, else lower case with dashes.",
+   "    text = normalize_text(text)",
+   "    if re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*', text):",
+   "        return text",
+   "    return re.sub(r'[^a-z0-9_.]+', '-', text.casefold()).strip('-._')",
+   "",
+   "",
+   "def file_url(path):",
+   "    return quote(str(path).strip('/'), safe='')",
+   "",
+   "",
+   "def tree(site, record, ref=None):",
+   "    # The repository's root entries: [{name, path, type ('blob' file or 'tree' folder)}].",
+   "    params = {'ref': ref or record['default_branch'], 'per_page': 100}",
+   "    return site.get(api(f\"/projects/{record['id']}/repository/tree\"), params=params).json()",
+   "",
+   "",
+   "def raw_file(site, record, path, ref):",
+   "    page = site.get(api(f\"/projects/{record['id']}/repository/files/{file_url(path)}/raw\"), params={'ref': ref})",
+   "    return page.response.text",
+   "",
+   "",
+   "def license_text(site, record, wanted):",
+   "    # The text of one of GitLab's license templates (MIT, Apache-2.0, GPL-3.0, ...; by key, name or",
+   "    # nickname), with the project's name, my name and this year filled in, as GitLab's license picker does.",
+   "    templates = site.get(api('/templates/licenses'), params={'per_page': 100}).json()",
+   "    text = normalize_text(wanted).casefold()",
+   "    def labels(t):",
+   "        return [normalize_text(t.get(k)).casefold() for k in ('key', 'name', 'nickname') if t.get(k)]",
+   "    exact = [t for t in templates if text in labels(t)]",
+   "    found = exact or [t for t in templates if any(label.startswith(text) for label in labels(t))]",
+   "    chosen = site.only(found, f\"one GitLab license template matches {wanted!r} \"",
+   "                              f\"(keys: {', '.join(t['key'] for t in templates)})\")",
+   "    params = {'project': record['name'], 'fullname': me(site)['name']}",
+   "    return site.get(api(f\"/templates/licenses/{chosen['key']}\"), params=params).json()['content']",
+   "",
+   "",
+   "def same_text(a, b):",
+   "    return str(a or '').replace('\\r\\n', '\\n').strip() == str(b or '').replace('\\r\\n', '\\n').strip()",
+   "",
+   "",
+   "def all_projects(site):",
+   "    # Every project this account can see (what /explore lists, plus its own private projects), from the projects",
+   "    # API, 100 a page. The API answers a signed-out session with public projects only, so check the login first.",
+   "    me(site)",
+   "    found, page = [], 1",
+   "    while True:",
+   "        batch = site.get(api('/projects'), params={'per_page': 100, 'page': page, 'order_by': 'id', 'sort': 'asc'}).json()",
+   "        found += batch",
+   "        if len(batch) < 100:",
+   "            return found",
+   "        page += 1",
+   "",
+   "",
+   "def project_row(p):",
+   "    url = p['web_url']",
+   "    return {'page_url': url, 'project_path': p['path_with_namespace'], 'project_id': p['id'], 'name': p['name'],",
+   "            'namespace': (p.get('namespace') or {}).get('full_path'), 'description': p.get('description'),",
+   "            'visibility': p.get('visibility'), 'stars': p.get('star_count'), 'forks': p.get('forks_count'),",
+   "            'issues_count': p.get('open_issues_count'), 'merge_requests_count': None,",
+   "            'updated_at': p.get('last_activity_at'), 'issues_page_url': url + '/-/issues',",
+   "            'merge_requests_page_url': url + '/-/merge_requests', 'starrers_page_url': url + '/-/starrers',",
+   "            'forks_page_url': url + '/-/forks',",
+   "            'forked_from': (p.get('forked_from_project') or {}).get('path_with_namespace')}"
+  ]
+ }
+}

@@ -1,0 +1,3094 @@
+{
+  "base_url": "__SHOPPING_ADMIN__",
+  "user_context": "The browser session is logged into Magento Admin as admin. Admin grids report the store's catalog, customers, orders, reviews, and reports.",
+  "site_notes": "admin_refund_reports and admin_tax_reports cover 2020 through 2029 by month: their interval is the month's label, month first ('1/2022' or '01/2022'), so scope a calendar year with interval LIKE '%/2022', never LIKE '2022%'. In admin_bestsellers, admin_sales_reports and admin_product_sales, period is the report's Show By grain ('year', 'month' or 'day') and report_from and report_to are its From and To dates (inclusive); a range need not cover whole periods: from 2021-07-01 to 2021-09-30 by 'year' reports Quarter 3 2021 as one period. Their interval is the period's label: '2022' by year, '1/2022' by month, 'Jan 2, 2023' by day, except in admin_product_sales, which labels a month '01/2022' and a day '1/2/23' (month/day/two-digit year). Product names in admin_products.name and admin_product_variants.variant_name hold marks written as HTML entities, e.g. 'Pursuit Lumaflex&trade; Tone Band', 'Mars HeatTech&trade; Pullover' ('&reg;' for ®, '&#039;' for an apostrophe), while names read from admin pages (admin_reviews, admin_reviews_by_text, admin_order_items, admin_bestsellers, admin_product_sales) hold the marks themselves ('Mars HeatTech™ Pullover'), so a marked name never compares equal across the two groups: a name written without its mark ('Mars HeatTech Pullover') is matched word by word (ILIKE '%Mars HeatTech%' AND ILIKE '%Pullover%'), never as one phrase. Write statements (cancel order, price change, stock updates, review status) resolve their target row through the table's WHERE predicates before acting; they must reuse the row's own URL, never an invented ID.\nAdmin dates and times are on the store's clock, America/New_York (EST or EDT), as the admin pages show them: admin_orders.purchase_date is the order page's Order Date, admin_customers.customer_since the customer page's Account Created, admin_reviews.created_at the review grid's Created and admin_products.updated_at the product grid's Last Updated At. admin_sales_reports, admin_bestsellers and admin_product_sales file each order under the day and month of its purchase_date.",
+  "schema": "CREATE TABLE admin_products (\n    product_page_url TEXT PRIMARY KEY,\n    product_id INTEGER,\n    name TEXT,\n    type TEXT,\n    attribute_set TEXT,\n    sku TEXT,\n    price DOUBLE,\n    quantity DOUBLE,\n    salable_quantity DOUBLE,\n    visibility TEXT,\n    status TEXT,\n    websites TEXT,\n    updated_at DATETIME,\n    description TEXT,  -- write-side only: product description (HTML) for UPDATE\n    stock_status TEXT,  -- write-side only: 'In Stock' or 'Out of Stock' (Stock Status) for UPDATE/INSERT\n    sale TEXT,  -- write-side only: the 'Sale' attribute, 'Yes' or 'No', for UPDATE\n    categories TEXT,  -- write-side only: category paths for INSERT, e.g. 'Women > Tops'\n    size TEXT,  -- write-side only: size option for INSERT, e.g. 'S', '32'\n    color TEXT  -- the grid's Color option ID, e.g. '58' (Red); INSERT writes a label, e.g. 'Blue'\n);\n\nCREATE TABLE admin_product_variants (\n    product_page_url TEXT,\n    variant_page_url TEXT,\n    variant_name TEXT,\n    sku TEXT,\n    size TEXT,\n    color TEXT,\n    price DOUBLE,\n    quantity DOUBLE,\n    status TEXT\n);\n\nCREATE TABLE admin_product_links (\n    product_page_url TEXT REFERENCES admin_products(product_page_url),\n    link_type TEXT,\n    linked_product_id INTEGER,\n    linked_name TEXT,\n    linked_sku TEXT\n);\n\nCREATE TABLE admin_product_grid (\n    sort_field TEXT,\n    sort_direction TEXT,\n    page_size INTEGER,\n    product_type TEXT,\n    attribute_set TEXT,\n    grid_page INTEGER,\n    grid_position INTEGER,\n    product_id INTEGER,\n    name TEXT,\n    sku TEXT\n);\n\nCREATE TABLE admin_orders (\n    order_page_url TEXT PRIMARY KEY,\n    order_id INTEGER,\n    order_number TEXT UNIQUE,\n    purchase_date DATETIME,\n    customer_name TEXT,\n    customer_email TEXT,\n    bill_to_name TEXT,\n    ship_to_name TEXT,\n    status TEXT,\n    grand_total DOUBLE,\n    subtotal DOUBLE,\n    shipping_handling DOUBLE,\n    billing_address TEXT,\n    shipping_address TEXT,\n    payment_method TEXT,\n    notify_message TEXT,  -- write-side only: order comment emailed to the customer\n    tracking_carrier TEXT,  -- write-side only: shipment tracking carrier\n    tracking_number TEXT  -- write-side only: shipment tracking number\n);\n\nCREATE TABLE admin_orders_grid_view (\n    grid_page_url TEXT,\n    status_filter TEXT\n);\n\nCREATE TABLE admin_order_items (\n    order_page_url TEXT REFERENCES admin_orders(order_page_url),\n    product_name TEXT,\n    sku TEXT,\n    color TEXT,\n    size TEXT,\n    item_status TEXT,\n    original_price DOUBLE,\n    price DOUBLE,\n    quantity DOUBLE,\n    subtotal DOUBLE,\n    tax_amount DOUBLE,\n    tax_percent DOUBLE,\n    discount_amount DOUBLE,\n    row_total DOUBLE\n);\n\nCREATE TABLE admin_customers (\n    customer_page_url TEXT PRIMARY KEY,\n    customer_id INTEGER,\n    name TEXT,\n    email TEXT,\n    group_name TEXT,\n    phone TEXT,\n    zip TEXT,\n    country TEXT,\n    state TEXT,\n    customer_since DATETIME,\n    city TEXT,\n    address TEXT\n);\n\nCREATE TABLE admin_reviews (\n    review_page_url TEXT PRIMARY KEY,\n    review_id INTEGER,\n    product_name TEXT,\n    sku TEXT,\n    customer_name TEXT,\n    status TEXT,\n    title TEXT,\n    nickname TEXT,\n    detail TEXT,\n    visibility TEXT,\n    created_at DATETIME\n);\n\nCREATE TABLE admin_reviews_by_text (\n    text_contains TEXT,\n    review_page_url TEXT,\n    review_id INTEGER,\n    product_name TEXT,\n    sku TEXT,\n    customer_name TEXT,\n    status TEXT,\n    title TEXT,\n    created_at DATETIME\n);\n\nCREATE TABLE admin_review_grid (\n    status_filter TEXT,\n    page_size INTEGER,\n    grid_page INTEGER,\n    grid_position INTEGER,\n    review_page_url TEXT REFERENCES admin_reviews(review_page_url),\n    review_id INTEGER,\n    product_name TEXT,\n    sku TEXT,\n    customer_name TEXT,\n    status TEXT,\n    title TEXT,\n    created_at DATETIME\n);\n\nCREATE TABLE admin_review_details (\n    review_page_url TEXT PRIMARY KEY REFERENCES admin_reviews(review_page_url),\n    title TEXT,\n    nickname TEXT,\n    status TEXT,\n    detail TEXT,\n    rating INTEGER,\n    author_name TEXT,\n    author_email TEXT\n);\n\nCREATE TABLE admin_invoices (\n    invoice_page_url TEXT PRIMARY KEY,\n    invoice_number TEXT,\n    order_number TEXT,\n    invoice_date DATETIME,\n    order_date DATETIME,\n    bill_to_name TEXT,\n    status TEXT,\n    grand_total DOUBLE,\n    subtotal DOUBLE,\n    shipping_handling DOUBLE\n);\n\nCREATE TABLE admin_bestsellers (\n    period TEXT,\n    report_from DATE,\n    report_to DATE,\n    interval TEXT,\n    period_rank INTEGER,\n    product_name TEXT,\n    price DOUBLE,\n    order_quantity INTEGER\n);\n\nCREATE TABLE admin_search_terms (\n    term_page_url TEXT,\n    term_id INTEGER,\n    query TEXT,\n    store TEXT,\n    results INTEGER,\n    hits INTEGER\n);\n\nCREATE TABLE admin_sales_reports (\n    period TEXT,\n    report_from DATE,\n    report_to DATE,\n    order_status TEXT,\n    interval TEXT,\n    orders INTEGER,\n    sales_items INTEGER,\n    sales_total DOUBLE,\n    invoiced DOUBLE,\n    refunded DOUBLE,\n    sales_tax DOUBLE,\n    sales_shipping DOUBLE,\n    sales_discount DOUBLE,\n    canceled DOUBLE\n);\n\nCREATE TABLE admin_refund_reports (\n    interval TEXT,\n    refunded_orders INTEGER,\n    total_refunded DOUBLE,\n    online_refunds DOUBLE,\n    offline_refunds DOUBLE,\n    report_from DATE,\n    report_to DATE,\n    period TEXT\n);\n\nCREATE TABLE admin_tax_reports (\n    interval TEXT,\n    tax TEXT,\n    rate DOUBLE,\n    orders INTEGER,\n    tax_amount DOUBLE,\n    report_from DATE,\n    report_to DATE,\n    period TEXT\n);\n\nCREATE TABLE admin_low_stock (\n    product_name TEXT,\n    sku TEXT,\n    quantity DOUBLE,\n    source_code TEXT\n);\n\nCREATE TABLE admin_product_sales (\n    period TEXT,\n    report_from DATE,\n    report_to DATE,\n    interval TEXT,\n    product_name TEXT,\n    sku TEXT,\n    ordered_quantity INTEGER\n);\n\nCREATE TABLE admin_report_pages (\n    report TEXT,\n    report_from DATE,\n    report_to DATE,\n    report_page_url TEXT\n);\n\nCREATE TABLE admin_cms_pages (\n    cms_page_url TEXT PRIMARY KEY,\n    page_id INTEGER,\n    title TEXT,\n    identifier TEXT,\n    content_heading TEXT,\n    is_active TEXT\n);\n\nCREATE TABLE admin_themes (\n    theme_page_url TEXT PRIMARY KEY,\n    theme_id INTEGER,\n    theme_title TEXT,\n    theme_path TEXT,\n    parent_theme_title TEXT\n);\n\nCREATE TABLE admin_price_rules (\n    rule_page_url TEXT PRIMARY KEY,\n    rule_id INTEGER,\n    name TEXT,\n    coupon_code TEXT,\n    is_active TEXT,  -- 'Active' or 'Inactive'\n    website TEXT,\n    sort_order INTEGER,\n    description TEXT,  -- write-side only: rule description for INSERT\n    discount_amount DOUBLE,  -- write-side only: discount magnitude for INSERT\n    apply TEXT,  -- write-side only: discount action type for INSERT\n    customer_group TEXT  -- write-side only: customer group scope for INSERT\n);\n",
+  "tables": {
+    "admin_products": {
+      "start_url": "__SHOPPING_ADMIN__/admin/catalog/product/",
+      "columns": [
+        "product_page_url",
+        "product_id",
+        "name",
+        "type",
+        "attribute_set",
+        "sku",
+        "price",
+        "quantity",
+        "salable_quantity",
+        "visibility",
+        "status",
+        "websites",
+        "updated_at",
+        "color"
+      ],
+      "notes": {
+        "columns": {
+          "product_page_url": {
+            "description": "Edit/details URL for a concrete product row when exposed; it is the navigation key for product detail pages."
+          },
+          "name": {
+            "description": "name is the product's display name; a variant's name is '<product>-<size>-<color>'. A product's color is in color, also for colored products whose name does not hold it."
+          },
+          "type": {
+            "description": "type is Magento's product type code: 'simple', 'configurable', 'bundle', 'grouped' or 'virtual'. It is not the kind of product."
+          },
+          "attribute_set": {
+            "description": "attribute_set is the product's attribute set ID as the grid data gives it: '9' Top, '10' Bottom, '11' Gear, '15' Bag, '4' Default, '14' Downloadable, '12' Sprite Stasis Ball, '13' Sprite Yoga Strap. A read compares the ID (attribute_set = '9' for tops), never a set name: the names ('Top', 'Bottom', 'Gear', 'Bag') are only values an INSERT writes."
+          },
+          "sku": {
+            "description": "Visible stock keeping unit."
+          },
+          "price": {
+            "description": "price is the product's price; NULL for bundle and grouped products, whose price comes from their parts. A configurable product's price is also the price of each of its variants, except Hollister Backyard Sweatshirt, the one configurable product with no price of its own (NULL) while its variants have one."
+          },
+          "quantity": {
+            "description": "quantity is the product's own stock (Quantity column). Configurable, bundle and grouped products always show 0, since their stock is on their simple products (type 'simple'): for products with N units left, filter type = 'simple'. Such a simple product is usually one size and color of a configurable product, named '<product>-<size>-<color>': read its size from that name (its color is color), since admin_product_variants lists sizes under the configurable product's page (type 'configurable'), never under a simple product's own page."
+          },
+          "salable_quantity": {
+            "description": "salable_quantity is the quantity left to sell (Salable Quantity column): quantity minus units reserved by open orders; NULL for configurable, bundle and grouped products, which hold no stock of their own."
+          },
+          "visibility": {
+            "description": "visibility is the product's visibility code: '1' Not Visible Individually (a configurable product's variant), '2' Catalog, '3' Search, '4' Catalog, Search."
+          },
+          "status": {
+            "description": "status is the product's status code as the grid data gives it: '1' Enabled, '2' Disabled."
+          },
+          "color": {
+            "description": "color is the product's Color option ID as the grid data gives it: '49' Black, '50' Blue, '51' Brown, '52' Gray, '53' Green, '54' Lavender, '55' Multi, '56' Orange, '57' Purple, '58' Red, '59' White, '60' Yellow; NULL for a product without a color (every configurable, bundle and grouped product, and some simple gear and bags). A read compares the ID (color = '58' for red), never a label: the labels ('Red') are only values an INSERT writes. A variant's color is also the last part of its name."
+          }
+        }
+      },
+      "endpoint_read": {
+        "url": {
+          "source": "fixed",
+          "fixed": "/admin/mui/index/render/?namespace=product_listing&filters%5Bplaceholder%5D=true&paging%5BpageSize%5D=200&paging%5Bcurrent%5D=1&search=&keywordUpdated=false&sorting%5Bfield%5D=entity_id&sorting%5Bdirection%5D=asc&isAjax=true",
+          "landing": "/admin/catalog/product/"
+        },
+        "pagination": {
+          "page_param": "paging[current]",
+          "limit_param": "paging[pageSize]",
+          "max_page_size": 200,
+          "short_page_ends": true
+        },
+        "param_bindings": [
+          {
+            "match": "sku = '$v'",
+            "value": "$v",
+            "param": "search",
+            "approximate": true,
+            "priority": 3
+          },
+          {
+            "match": "name = '$v'",
+            "value": "$v",
+            "param": "search",
+            "approximate": true,
+            "priority": 2
+          },
+          {
+            "match": "name ILIKE '%$v%'",
+            "value": "$v",
+            "param": "search",
+            "approximate": true,
+            "priority": 0
+          },
+          {
+            "match": "name LIKE '%$v%'",
+            "value": "$v",
+            "param": "search",
+            "approximate": true,
+            "priority": 0
+          },
+          {
+            "match": "semantic_like(name, $kw)",
+            "value": "$kw",
+            "param": "search",
+            "approximate": true,
+            "priority": -1
+          }
+        ],
+        "json_records": {
+          "embedded_items": true
+        },
+        "access_keys": [
+          "product_page_url"
+        ],
+        "fields": {
+          "product_page_url": {
+            "json_key": "thumbnail_link"
+          },
+          "product_id": {
+            "json_key": "entity_id",
+            "transform": "int"
+          },
+          "name": {
+            "json_key": "name"
+          },
+          "type": {
+            "json_key": "type_id"
+          },
+          "attribute_set": {
+            "json_key": "attribute_set_id"
+          },
+          "sku": {
+            "json_key": "sku"
+          },
+          "price": {
+            "json_key": "price",
+            "transform": "money",
+            "missing_is_null": true
+          },
+          "quantity": {
+            "json_key": "qty",
+            "transform": "float"
+          },
+          "salable_quantity": {
+            "json_key": "salable_quantity.0.qty",
+            "transform": "float",
+            "missing_is_null": true
+          },
+          "visibility": {
+            "json_key": "visibility"
+          },
+          "status": {
+            "json_key": "status"
+          },
+          "websites": {
+            "json_key": "websites"
+          },
+          "updated_at": {
+            "json_key": "updated_at"
+          },
+          "color": {
+            "json_key": "color",
+            "missing_is_null": true
+          }
+        }
+      },
+      "update": {
+        "columns": [
+          "name",
+          "price",
+          "quantity",
+          "stock_status",
+          "status",
+          "description",
+          "sale"
+        ],
+        "start_url": "{product_page_url}",
+        "goal": "On the product edit page, set only the given fields and click Save; keep every other field.",
+        "script": {
+          "library": "shopping_admin",
+          "source": [
+            "STOCK_STATUS = {'in stock': 1, 'out of stock': 0}",
+            "STATUS = {'1': '1', 'enabled': '1', '2': '2', 'disabled': '2'}",
+            "YES_NO = {'yes': '1', '1': '1', 'true': '1', 'no': '0', '0': '0', 'false': '0'}",
+            "",
+            "",
+            "def update_products(site, rows):",
+            "    # Save each product through its edit form as its Save button does: every field the form holds,",
+            "    # with only the given ones changed (a save of the given fields alone clears the product's",
+            "    # categories and websites).",
+            "    for row in rows:",
+            "        url = row['product_page_url']",
+            "        page = site.get(url)",
+            "        data, submit = form_data(page, 'product_form')",
+            "        site.check(submit and '/catalog/product/save/' in submit, 'the product form has no save URL')",
+            "        product = data['product']",
+            "        stock = product.setdefault('quantity_and_stock_status', {})",
+            "        inventory = product.setdefault('stock_data', {})",
+            "        new = dict(row.new)",
+            "        expect = {}",
+            "        if new.get('name') is not None:",
+            "            product['name'] = expect['name'] = str(new['name'])",
+            "        if new.get('price') is not None:",
+            "            site.check(float(new['price']) >= 0, 'the price is negative')",
+            "            product['price'] = expect['price'] = money_text(new['price'])",
+            "        if new.get('quantity') is not None:",
+            "            site.check(float(new['quantity']) >= 0, 'the quantity is negative')",
+            "            stock['qty'] = inventory['qty'] = expect['qty'] = qty_text(new['quantity'])",
+            "            if float(new['quantity']) > 0 and new.get('stock_status') is None and not int(stock.get('is_in_stock') or 0):",
+            "                # Received stock makes an out-of-stock product sellable again.",
+            "                new['stock_status'] = 'In Stock'",
+            "        if new.get('stock_status') is not None:",
+            "            value = STOCK_STATUS.get(normalize_text(new['stock_status']).casefold())",
+            "            site.check(value is not None, \"stock_status is 'In Stock' or 'Out of Stock'\")",
+            "            stock['is_in_stock'] = inventory['is_in_stock'] = expect['is_in_stock'] = value",
+            "        if new.get('status') is not None:",
+            "            value = STATUS.get(normalize_text(new['status']).casefold())",
+            "            site.check(value is not None, \"status is '1' (Enabled) or '2' (Disabled)\")",
+            "            product['status'] = expect['status'] = value",
+            "        if new.get('description') is not None:",
+            "            product['description'] = expect['description'] = str(new['description'])",
+            "        if new.get('sale') is not None:",
+            "            value = YES_NO.get(normalize_text(new['sale']).casefold())",
+            "            site.check(value is not None, \"sale is 'Yes' or 'No'\")",
+            "            product['sale'] = expect['sale'] = value",
+            "        site.check(expect, 'no product field is given')",
+            "        fields = form_fields(data, admin_form_key(page))",
+            "        # back=edit: the save redirects to the product's edit page, which shows the saved values.",
+            "        fields['back'] = 'edit'",
+            "        landed = site.post(submit, rows=row, form=fields)",
+            "        if not re.search(r'/catalog/product/edit/id/', landed.url):",
+            "            landed = site.get(url)",
+            "        saved = form_data(landed, 'product_form')[0]['product']",
+            "        shown = {'name': saved.get('name'), 'price': saved.get('price'), 'status': saved.get('status'),",
+            "                 'description': saved.get('description'), 'sale': saved.get('sale'),",
+            "                 'qty': (saved.get('quantity_and_stock_status') or {}).get('qty'),",
+            "                 'is_in_stock': (saved.get('quantity_and_stock_status') or {}).get('is_in_stock')}",
+            "        for field, value in expect.items():",
+            "            if field in ('price', 'qty'):",
+            "                same = shown[field] is not None and abs(float(shown[field]) - float(value)) < 0.005",
+            "            else:",
+            "                same = normalize_text(shown[field]) == normalize_text(value)",
+            "            site.check(same, f'the saved {field} is {shown[field]!r}, not {value!r}')",
+            "        site.confirm(row, landing_url=url)"
+          ]
+        },
+        "endpoint_binding": {
+          "method": "POST",
+          "source_url": "{product_page_url}",
+          "instructions": "Never post only the changed fields: Magento then clears the product's categories and websites. GET the product edit page, take every value of its product_form data source (plus each field's initial value), change only the requested ones and post the whole form with the form key to the form's submit_url."
+        }
+      },
+      "insert": {
+        "columns": [
+          "name",
+          "sku",
+          "price",
+          "quantity",
+          "stock_status",
+          "status",
+          "attribute_set",
+          "categories",
+          "size",
+          "color"
+        ],
+        "start_url": "__SHOPPING_ADMIN__/admin/catalog/product/new/set/4/type/simple/",
+        "goal": "Create a simple product on the New Product form of its attribute set and click Save.",
+        "script": {
+          "library": "shopping_admin",
+          "source": [
+            "ONE_SIZE = {'uni-size', 'unisize', 'uni size', 'one size', 'one-size', 'onesize'}",
+            "",
+            "",
+            "def add_products(site, rows):",
+            "    # Create each simple product on the New Product form of its attribute set, as its Save does,",
+            "    # and end on the new product's edit page.",
+            "    for row in rows:",
+            "        new = dict(row.new)",
+            "        name = normalize_text(new.get('name'))",
+            "        site.check(name, 'the product has no name')",
+            "        site.check(new.get('price') is not None and new.get('quantity') is not None, 'price and quantity are given')",
+            "        attribute_set = normalize_text(new.get('attribute_set'))",
+            "        if not attribute_set:",
+            "            # The set of a product's kind, from its department category (Women > Tops, Gear > Bags, ...).",
+            "            first = re.split(r'[;,]', str(new.get('categories') or ''))[0].casefold()",
+            "            attribute_set = ('Bag' if 'bags' in first else 'Top' if 'tops' in first else",
+            "                             'Bottom' if 'bottoms' in first else 'Gear' if first.strip().startswith('gear') else",
+            "                             'Default')",
+            "        blank = site.get('/admin/catalog/product/new/set/4/type/simple/')",
+            "        set_id = option_value(field_options(blank, 'product_form', 'attribute_set_id'), attribute_set, 'attribute set')",
+            "        page = site.get(f'/admin/catalog/product/new/set/{set_id}/type/simple/')",
+            "        data, submit = form_data(page, 'product_form')",
+            "        site.check(submit and '/catalog/product/save/' in submit, 'the new product form has no save URL')",
+            "        product = data['product']",
+            "        product['name'] = name",
+            "        product['sku'] = normalize_text(new.get('sku')) or name",
+            "        product['price'] = money_text(new['price'])",
+            "        status = normalize_text(new.get('status') or '1').casefold()",
+            "        site.check(status in ('1', 'enabled', '2', 'disabled'), \"status is '1' (Enabled) or '2' (Disabled)\")",
+            "        product['status'] = '1' if status in ('1', 'enabled') else '2'",
+            "        stock = normalize_text(new.get('stock_status') or 'In Stock').casefold()",
+            "        site.check(stock in ('in stock', 'out of stock'), \"stock_status is 'In Stock' or 'Out of Stock'\")",
+            "        product['quantity_and_stock_status'] = {'qty': qty_text(new['quantity']),",
+            "                                                'is_in_stock': 1 if stock == 'in stock' else 0}",
+            "        product.setdefault('stock_data', {})['qty'] = qty_text(new['quantity'])",
+            "        for attribute in ('size', 'color'):",
+            "            value = normalize_text(new.get(attribute))",
+            "            if not value or (attribute == 'size' and value.casefold() in ONE_SIZE):",
+            "                continue",
+            "            site.check(form_field(page, 'product_form', attribute) is not None,",
+            "                       f\"the {attribute_set} attribute set has no {attribute} attribute; give attribute_set \"",
+            "                       \"'Top', 'Bottom', 'Gear' or 'Bag'\")",
+            "            product[attribute] = option_value(field_options(page, 'product_form', attribute), value, attribute)",
+            "        if new.get('categories'):",
+            "            paths = {}",
+            "",
+            "            def walk(nodes, path):",
+            "                for node in nodes:",
+            "                    labels = path + [normalize_text(node['label'])]",
+            "                    shown = labels[1:] if labels[0] == 'Default Category' and len(labels) > 1 else labels",
+            "                    paths[' > '.join(shown).casefold()] = str(node['value'])",
+            "                    walk(node.get('optgroup') or [], labels)",
+            "",
+            "            walk(field_options(page, 'product_form', 'category_ids'), [])",
+            "            ids = []",
+            "            for part in re.split(r'[;,]', str(new['categories'])):",
+            "                if not part.strip():",
+            "                    continue",
+            "                key = ' > '.join(normalize_text(p) for p in re.split(r'[>/]', part)).casefold()",
+            "                site.check(key in paths, f'no category path is {part.strip()!r}; paths look like Women > Tops')",
+            "                ids.append(paths[key])",
+            "            product['category_ids'] = ids",
+            "        fields = form_fields(data, admin_form_key(page))",
+            "        fields['back'] = 'edit'",
+            "        saved_page = site.post(submit, rows=row, form=fields)",
+            "        match = re.search(r'/catalog/product/edit/id/(\\d+)', saved_page.url)",
+            "        site.check(match, 'the save did not open the new product (the form reported an error)')",
+            "        url = f'/admin/catalog/product/edit/id/{match.group(1)}/'",
+            "        saved = form_data(site.get(url), 'product_form')[0]['product']",
+            "        site.check(normalize_text(saved.get('name')) == name, 'the new product does not have the name')",
+            "        site.check(abs(float(saved.get('price') or 0) - float(product['price'])) < 0.005, 'the new product has another price')",
+            "        site.confirm(row, landing_url=url, returned={'product_id': int(match.group(1)), 'product_page_url': site.url(url)},",
+            "                     evidence='Created. Save and Continue Edit leaves the browser on the new product\\'s edit page '",
+            "                              '(landing_url), which shows the product as saved.')"
+          ]
+        },
+        "endpoint_binding": {
+          "method": "POST",
+          "source_url": "__SHOPPING_ADMIN__/admin/catalog/product/new/set/4/type/simple/",
+          "instructions": "Open /admin/catalog/product/new/set/<attribute set id>/type/simple/, take its product_form data source and field initial values, set the given fields (size and color as option values, categories as category ids) and post the whole form with back=edit to the form's submit_url."
+        }
+      },
+      "logical": {
+        "description": "Store products, prices, stock and product attributes.",
+        "operations": {
+          "update": "UPDATE saves each product through its edit form with only the given fields changed: name, price, quantity (units in stock; a restock above 0 of an out-of-stock product also sets it In Stock), stock_status ('In Stock'/'Out of Stock'), status ('1' Enabled, '2' Disabled), description, sale ('Yes'/'No', the Sale attribute that puts a product on sale). A configurable product's sizes and colors are its variants, own simple products named '<product>-<size>-<color>', listed with their size and color by admin_product_variants: a variant's price or stock is updated on its variant_page_url (= product_page_url), while making a whole configurable product out of stock, disabled or on sale updates that product itself. A configurable product's description, the one its store page shows, is the configurable product's own (type 'configurable', named exactly as the product): update that row, not its variants. description, stock_status, sale, categories and size are write-side only: the site lists no current value for them, so SET them to new values and never read them (not in WHERE, not in COALESCE or other expressions).",
+          "insert": "INSERT creates a simple product on the New Product form: name, price, quantity, size and color (option labels, e.g. 'S', 'Blue'), optional sku (default the name), stock_status (default 'In Stock'), attribute_set and categories. attribute_set is the kind of product, written by name: 'Top' for tops (shirts, tees, tanks, jackets, hoodies), 'Bottom' for bottoms (pants, jeans, shorts, leggings), 'Gear' for gear (watches, mats, bottles, equipment), 'Bag' for bags; only these sets have size and color. categories holds category paths, comma-separated (e.g. 'Men > Bottoms, Men > Bottoms > Shorts'). The browser ends on the new product's edit page. Category paths: Gear, Gear > Bags, Gear > Fitness Equipment, Gear > Watches, Training > Video Download, Men, Men > Tops, Men > Tops > Jackets, Men > Tops > Hoodies & Sweatshirts, Men > Tops > Tees, Men > Tops > Tanks, Men > Bottoms, Men > Bottoms > Pants, Men > Bottoms > Shorts, Women, Women > Tops, Women > Tops > Jackets, Women > Tops > Hoodies & Sweatshirts, Women > Tops > Tees, Women > Tops > Bras & Tanks, Women > Bottoms, Women > Bottoms > Pants, Women > Bottoms > Shorts, Collections > ..., Promotions > ..., Sale, What's New."
+        }
+      },
+      "entry_keys": [],
+      "navigation_keys": [
+        "product_page_url"
+      ]
+    },
+    "admin_product_variants": {
+      "start_url": "{product_page_url}",
+      "columns": [
+        "product_page_url",
+        "variant_page_url",
+        "variant_name",
+        "sku",
+        "size",
+        "color",
+        "price",
+        "quantity",
+        "status"
+      ],
+      "notes": {
+        "table": "INSERT creates a new size or color value when the attribute lacks it.",
+        "columns": {
+          "product_page_url": {
+            "description": "product_page_url is the configurable product's admin_products.product_page_url, an access key."
+          },
+          "variant_page_url": {
+            "description": "variant_page_url is the variant's own edit page, its admin_products.product_page_url: update a variant's price or stock there."
+          },
+          "variant_name": {
+            "description": "variant_name is the variant's name, '<product>-<size>-<color>'."
+          },
+          "sku": {
+            "description": "sku is the variant's SKU."
+          },
+          "size": {
+            "description": "size is the variant's size label, e.g. 'XS', 'S', 'M', 'L', 'XL', '28', '32'. Larger sizes come later in XS, S, M, L, XL, XXL order."
+          },
+          "color": {
+            "description": "color is the variant's color label, e.g. 'Blue', 'Green'."
+          },
+          "price": {
+            "description": "price is the variant's price."
+          },
+          "quantity": {
+            "description": "quantity is the variant's quantity in stock."
+          },
+          "status": {
+            "description": "status is the variant's status code: '1' Enabled, '2' Disabled."
+          }
+        }
+      },
+      "endpoint_read": {
+        "access_keys": [
+          "product_page_url"
+        ],
+        "script": {
+          "library": "shopping_admin",
+          "source": [
+            "def product_variants(site, keys):",
+            "    # A configurable product's variants as its Configurations section lists them.",
+            "    rows = []",
+            "    for key in keys:",
+            "        url = key['product_page_url']",
+            "        data, _ = form_data(site.get(url), 'product_form')",
+            "        for item in data.get('configurable-matrix') or []:",
+            "            labels = dict(part.split(': ', 1) for part in str(item.get('attributes') or '').split(', ') if ': ' in part)",
+            "            rows.append({",
+            "                'product_page_url': url,",
+            "                'variant_page_url': site.url(f\"/admin/catalog/product/edit/id/{item['id']}/\"),",
+            "                'variant_name': item.get('name'),",
+            "                'sku': item.get('sku'),",
+            "                'size': labels.get('Size'),",
+            "                'color': labels.get('Color'),",
+            "                'price': float(item['price']) if item.get('price') not in (None, '') else None,",
+            "                'quantity': float(item['qty']) if item.get('qty') not in (None, '') else None,",
+            "                'status': item.get('status'),",
+            "            })",
+            "    return rows"
+          ]
+        }
+      },
+      "insert": {
+        "columns": [
+          "product_page_url",
+          "size",
+          "color",
+          "price",
+          "quantity"
+        ],
+        "start_url": "{product_page_url}",
+        "goal": "Add the size/color variants to the configurable product with its Configurations wizard and Save.",
+        "script": {
+          "library": "shopping_admin",
+          "source": [
+            "def add_variants(site, rows):",
+            "    # Add size/color variants to configurable products as the Configurations wizard does: a value",
+            "    # the size or color attribute lacks is created first (Create New Value), then the product's Save",
+            "    # generates each new variant from its new row of the configurations matrix.",
+            "    groups = {}",
+            "    for row in rows:",
+            "        site.check(row.get('product_page_url'), 'a variant names its configurable product (product_page_url)')",
+            "        groups.setdefault(row['product_page_url'], []).append(row)",
+            "    for url, members in groups.items():",
+            "        page = site.get(url)",
+            "        data, submit = form_data(page, 'product_form')",
+            "        product, matrix = data['product'], data.get('configurable-matrix')",
+            "        attributes = product.get('configurable_attributes_data') or {}",
+            "        site.check(matrix is not None and attributes, 'the product is not a configurable product')",
+            "        order = sorted(attributes.values(), key=lambda attribute: int(attribute.get('position') or 0))",
+            "        codes = [attribute['code'] for attribute in order]",
+            "        site.check(set(codes) <= {'size', 'color'}, f'the product varies by {codes}, not size and color')",
+            "        blank = site.get(f\"/admin/catalog/product/new/set/{product['attribute_set_id']}/type/simple/\")",
+            "        options = {code: list(field_options(blank, 'product_form', code)) for code in codes}",
+            "        key = admin_form_key(page)",
+            "        # Values the attributes lack, created as the wizard's Create New Value does.",
+            "        missing = []",
+            "        for row in members:",
+            "            for code in codes:",
+            "                label = normalize_text(row.get(code))",
+            "                site.check(label, f'the variant has no {code}')",
+            "                known = {normalize_text(option.get('label')).casefold() for option in options[code]}",
+            "                if label.casefold() not in known and (code, label) not in missing:",
+            "                    missing.append((code, label))",
+            "        if missing:",
+            "            form = {'form_key': key}",
+            "            for index, (code, label) in enumerate(missing):",
+            "                attribute = next(a for a in order if a['code'] == code)",
+            "                form.update({f'options[{index}][label]': label, f'options[{index}][is_new]': 'true',",
+            "                             f'options[{index}][attribute_id]': attribute['attribute_id'],",
+            "                             f'options[{index}][id]': f'new_{index}'})",
+            "            created = site.post('/admin/catalog/product_attribute/createOptions/', rows=members, form=form,",
+            "                                commit=False).json()",
+            "            for index, (code, label) in enumerate(missing):",
+            "                site.check(created.get(f'new_{index}'), f'the {code} value {label!r} was not created')",
+            "                options[code].append({'value': str(created[f'new_{index}']), 'label': label})",
+            "        sibling = next((item for item in matrix if item.get('price') not in (None, '')), {})",
+            "        names = []",
+            "        for row in members:",
+            "            values = {code: normalize_text(row[code]) for code in codes}",
+            "            ids = {code: option_value(options[code], values[code], code) for code in codes}",
+            "            chosen = json.dumps(ids, separators=(',', ':'))",
+            "            site.check(all(json.loads(item.get('configurable_attribute') or '{}') != ids for item in matrix),",
+            "                       f'the product already has the variant {values}')",
+            "            name = '-'.join([product['name']] + [values[code] for code in codes])",
+            "            names.append(name)",
+            "            matrix.append({",
+            "                'newProduct': 1, 'canEdit': 1,",
+            "                'variationKey': '-'.join(ids[a['code']] for a in sorted(order, key=lambda a: int(a['attribute_id']))),",
+            "                'name': name, 'sku': '-'.join([product['sku']] + [values[code] for code in codes]),",
+            "                'status': '1',",
+            "                'price': money_text(row['price']) if row.get('price') is not None else sibling.get('price'),",
+            "                'qty': qty_text(row['quantity']) if row.get('quantity') is not None else '0',",
+            "                'weight': sibling.get('weight') or '1',",
+            "                'configurable_attribute': chosen,",
+            "                'attributes': ', '.join(f\"{next(a['label'] for a in order if a['code'] == code)}: {values[code]}\" for code in codes),",
+            "            })",
+            "            for attribute in order:",
+            "                attribute.setdefault('values', {})[ids[attribute['code']]] = {'include': 1, 'value_index': ids[attribute['code']]}",
+            "        fields = form_fields(data, key)",
+            "        fields['new-variations-attribute-set-id'] = str(product['attribute_set_id'])",
+            "        site.post(submit, rows=members, form=fields)",
+            "        saved = {item.get('name'): item for item in form_data(site.get(url), 'product_form')[0].get('configurable-matrix') or []}",
+            "        for row, name in zip(members, names):",
+            "            site.check(name in saved, f'the product has no variant {name!r} after the save')",
+            "            site.confirm(row, landing_url=url, returned={",
+            "                'variant_page_url': site.url(f\"/admin/catalog/product/edit/id/{saved[name]['id']}/\"), 'variant_name': name})"
+          ]
+        },
+        "endpoint_binding": {
+          "method": "POST",
+          "source_url": "{product_page_url}",
+          "instructions": "Add new rows (newProduct 1, configurable_attribute JSON of option ids) to the product form's configurable-matrix and the values to configurable_attributes_data, then post the whole product form; create missing option values with /admin/catalog/product_attribute/createOptions/ first."
+        }
+      },
+      "logical": {
+        "description": "A configurable product's size/color variants (simple products).",
+        "operations": {
+          "insert": "INSERT adds variants to a configurable product: product_page_url (the configurable product), size and color (both, e.g. 'S' and 'Brown'; one row per new combination), optional price (default the other variants' price) and quantity (default 0)."
+        }
+      },
+      "row_identity": [],
+      "entry_keys": [
+        "product_page_url"
+      ],
+      "navigation_keys": [
+        "product_page_url",
+        "variant_page_url"
+      ]
+    },
+    "admin_product_links": {
+      "start_url": "{product_page_url}",
+      "columns": [
+        "product_page_url",
+        "link_type",
+        "linked_product_id",
+        "linked_name",
+        "linked_sku"
+      ],
+      "notes": {
+        "table": "One row per product in one of a product's three link lists, as its edit page holds them; a product without links has no rows.",
+        "columns": {
+          "product_page_url": {
+            "description": "product_page_url is the product's admin_products.product_page_url (its edit page), the access key; every row repeats it."
+          },
+          "link_type": {
+            "description": "link_type is the list: 'related' (the Related Products grid of the edit page), 'upsell' (Up-Sell Products) or 'crosssell' (Cross-Sell Products)."
+          },
+          "linked_product_id": {
+            "description": "linked_product_id is the listed product's admin_products.product_id."
+          },
+          "linked_name": {
+            "description": "linked_name is the listed product's name as admin_products.name writes it (marks as HTML entities)."
+          },
+          "linked_sku": {
+            "description": "linked_sku is the listed product's SKU, as admin_products.sku."
+          }
+        }
+      },
+      "endpoint_read": {
+        "access_keys": [
+          "product_page_url"
+        ],
+        "script": {
+          "library": "shopping_admin",
+          "source": [
+            "LINK_TYPES = ('related', 'upsell', 'crosssell')",
+            "",
+            "",
+            "def product_links(site, keys):",
+            "    # A product's link lists as its edit page's form data holds them (links.related, links.upsell,",
+            "    # links.crosssell): every linked product, not only the rows the page's grids show at once.",
+            "    rows = []",
+            "    for key in keys:",
+            "        url = key['product_page_url']",
+            "        data, _ = form_data(site.get(url), 'product_form')",
+            "        links = data.get('links')",
+            "        site.check(isinstance(links, dict), 'the product form holds no link lists')",
+            "        for link_type in LINK_TYPES:",
+            "            for item in links.get(link_type) or []:",
+            "                rows.append({'product_page_url': url, 'link_type': link_type,",
+            "                             'linked_product_id': int(item['id']),",
+            "                             'linked_name': normalize_text(item.get('name')),",
+            "                             'linked_sku': item.get('sku')})",
+            "    return rows"
+          ]
+        }
+      },
+      "logical": {
+        "description": "The products a product's edit page links to it: its related, up-sell and cross-sell products."
+      },
+      "row_identity": [],
+      "entry_keys": [
+        "product_page_url"
+      ],
+      "navigation_keys": [
+        "product_page_url"
+      ]
+    },
+    "admin_product_grid": {
+      "start_url": "__SHOPPING_ADMIN__/admin/catalog/product/",
+      "columns": [
+        "sort_field",
+        "sort_direction",
+        "page_size",
+        "product_type",
+        "attribute_set",
+        "grid_page",
+        "grid_position",
+        "product_id",
+        "name",
+        "sku"
+      ],
+      "notes": {
+        "table": "One row per row of one page of the Catalog > Products grid under a sort, page size and Type and Attribute Set filters; product_id, name and sku are the product's admin_products values. Products that tie on the sort key can come in another order at another page size, and the pages of one page size can then list a product more than once and leave another out; under a price sort, tied products come in a new order on every request. grid_position keeps the grid's order.",
+        "columns": {
+          "sort_field": {
+            "description": "sort_field is the column the grid sorts by, an access key, named as admin_products names it: 'updated_at', 'price', 'product_id', 'name', 'sku', 'quantity', 'type', 'attribute_set', 'visibility' or 'status'."
+          },
+          "sort_direction": {
+            "description": "sort_direction is 'asc' or 'desc', an access key."
+          },
+          "page_size": {
+            "description": "page_size is the grid's rows per page, an access key: one of the grid's choices 20, 30, 50, 100 and 200."
+          },
+          "product_type": {
+            "description": "product_type is the grid's Type filter, an access key: an admin_products.type code ('simple', 'configurable', ...), or 'any' for no filter."
+          },
+          "attribute_set": {
+            "description": "attribute_set is the grid's Attribute Set filter, an access key: an admin_products.attribute_set ID ('9', '10', ...), or 'any' for no filter."
+          },
+          "grid_page": {
+            "description": "grid_page is the page read, from 1, an access key; a page past the last has no rows."
+          },
+          "grid_position": {
+            "description": "grid_position is the row's place in the grid at that sort, filters and page size, from 1: (grid_page - 1) * page_size plus its row on the page."
+          }
+        }
+      },
+      "endpoint_read": {
+        "access_keys": [
+          "sort_field",
+          "sort_direction",
+          "page_size",
+          "product_type",
+          "attribute_set",
+          "grid_page"
+        ],
+        "script": {
+          "library": "shopping_admin",
+          "source": [
+            "GRID_SORT_FIELDS = {'updated_at': 'updated_at', 'price': 'price', 'product_id': 'entity_id', 'name': 'name',",
+            "                    'sku': 'sku', 'quantity': 'qty', 'type': 'type_id', 'attribute_set': 'attribute_set_id',",
+            "                    'visibility': 'visibility', 'status': 'status'}",
+            "PAGE_SIZES = (20, 30, 50, 100, 200)",
+            "LISTING_JSON = {'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest'}",
+            "",
+            "",
+            "def product_grid_pages(site, keys):",
+            "    # Pages of the product grid's listing data, requested as the grid requests them, under a sort, page",
+            "    # size and Type / Attribute Set filters, with each row's place in the grid.",
+            "    rows = []",
+            "    for key in keys:",
+            "        field = normalize_text(key['sort_field']).casefold()",
+            "        field = GRID_SORT_FIELDS.get(field, field if field in GRID_SORT_FIELDS.values() else None)",
+            "        site.check(field, f'sort_field is one of {sorted(GRID_SORT_FIELDS)}')",
+            "        direction = normalize_text(key['sort_direction']).casefold()",
+            "        site.check(direction in ('asc', 'desc'), \"sort_direction is 'asc' or 'desc'\")",
+            "        size, number = int(key['page_size']), int(key['grid_page'])",
+            "        site.check(size in PAGE_SIZES, f'page_size is one of the grid choices {PAGE_SIZES}')",
+            "        site.check(number >= 1, 'grid_page counts from 1')",
+            "        params = {'namespace': 'product_listing', 'filters[placeholder]': 'true', 'paging[pageSize]': size,",
+            "                  'paging[current]': number, 'sorting[field]': field, 'sorting[direction]': direction,",
+            "                  'search': '', 'keywordUpdated': 'false', 'isAjax': 'true'}",
+            "        wanted = {}",
+            "        for column, name in (('product_type', 'type_id'), ('attribute_set', 'attribute_set_id')):",
+            "            value = normalize_text(key[column])",
+            "            if value.casefold() == 'any':",
+            "                continue",
+            "            site.check(column != 'attribute_set' or value.isdigit(),",
+            "                       \"attribute_set is an admin_products.attribute_set ID such as '9', or 'any'\")",
+            "            wanted[name] = value.casefold()",
+            "            params[f'filters[{name}]'] = wanted[name]",
+            "        data = site.get('/admin/mui/index/render/', params=params, headers=LISTING_JSON).json()",
+            "        total, items = int(data.get('totalRecords') or 0), data.get('items') or []",
+            "        start = (number - 1) * size",
+            "        if start >= total:",
+            "            # A page past the last shows the last page again.",
+            "            continue",
+            "        site.check(len(items) == min(size, total - start), f'page {number} lists {len(items)} rows')",
+            "        for index, item in enumerate(items, 1):",
+            "            site.check(all(str(item.get(name)) == value for name, value in wanted.items()),",
+            "                       f\"product {item.get('entity_id')} does not match the filters\")",
+            "            rows.append({**{column: key[column] for column in ('sort_field', 'sort_direction', 'page_size',",
+            "                                                                'product_type', 'attribute_set', 'grid_page')},",
+            "                         'grid_position': start + index, 'product_id': int(item['entity_id']),",
+            "                         'name': normalize_text(item.get('name')), 'sku': item.get('sku')})",
+            "    return rows"
+          ]
+        }
+      },
+      "logical": {
+        "description": "Products in the product grid's own order under a sort, page size and filters, one grid page at a time."
+      },
+      "row_identity": [],
+      "entry_keys": [
+        "sort_field",
+        "sort_direction",
+        "page_size",
+        "product_type",
+        "attribute_set",
+        "grid_page"
+      ],
+      "navigation_keys": []
+    },
+    "admin_orders": {
+      "start_url": "__SHOPPING_ADMIN__/admin/sales/order/",
+      "columns": [
+        "order_page_url",
+        "order_id",
+        "order_number",
+        "purchase_date",
+        "customer_name",
+        "customer_email",
+        "bill_to_name",
+        "ship_to_name",
+        "status",
+        "grand_total",
+        "subtotal",
+        "shipping_handling",
+        "billing_address",
+        "shipping_address",
+        "payment_method"
+      ],
+      "notes": {
+        "columns": {
+          "order_page_url": {
+            "description": "View URL for the concrete order and the access key for admin_order_items."
+          },
+          "order_number": {
+            "description": "Padded visible order increment ID such as 000000150."
+          },
+          "purchase_date": {
+            "description": "Purchase datetime shown in the grid."
+          },
+          "customer_name": {
+            "description": "customer_name is the name of the customer who placed the order. One name can order from several accounts and emails. Every order belongs to a customer account (there are no guest orders): customer_email is that account's admin_customers.email, customer_name, bill_to_name and ship_to_name are its name, and billing_address and shipping_address are both its billing address, written 'street,city,state,ZIP' with commas and no spaces and the state in full."
+          },
+          "status": {
+            "description": "status is the order's status code as the grid lists it, in lowercase: 'pending', 'processing', 'complete', 'canceled', 'closed', 'holded' (On Hold), 'fraud' (Suspected Fraud), 'payment_review'."
+          },
+          "grand_total": {
+            "description": "Purchased grand total in dollars. grand_total is subtotal + shipping_handling minus the order's cart price rule discount, plus tax, which only the store's first two orders carry. shipping_handling is the Flat Rate charge of $5.00 per item."
+          },
+          "bill_to_name": {
+            "description": "bill_to_name is the order's billing name (Bill-to Name)."
+          },
+          "ship_to_name": {
+            "description": "ship_to_name is the order's shipping name (Ship-to Name)."
+          }
+        }
+      },
+      "endpoint_read": {
+        "url": {
+          "source": "fixed",
+          "fixed": "/admin/mui/index/render/?namespace=sales_order_grid&filters%5Bplaceholder%5D=true&paging%5BpageSize%5D=200&paging%5Bcurrent%5D=1&search=&keywordUpdated=false&sorting%5Bfield%5D=created_at&sorting%5Bdirection%5D=desc&isAjax=true",
+          "landing": "/admin/sales/order/"
+        },
+        "pagination": {
+          "page_param": "paging[current]",
+          "limit_param": "paging[pageSize]",
+          "max_page_size": 200,
+          "short_page_ends": true
+        },
+        "param_bindings": [
+          {
+            "match": "status = '$v'",
+            "param": "filters[status]",
+            "value": "$v",
+            "value_map": {
+              "Suspected Fraud": "fraud",
+              "On Hold": "holded",
+              "Payment Review": "payment_review",
+              "Pending Payment": "pending_payment",
+              "Pending PayPal": "pending_paypal",
+              "PayPal Canceled Reversal": "paypal_canceled_reversal",
+              "PayPal Reversed": "paypal_reversed"
+            },
+            "approximate": false
+          },
+          {
+            "match": "order_number = '$v'",
+            "param": "search",
+            "value": "$v",
+            "approximate": true
+          },
+          {
+            "match": "customer_name = '$v'",
+            "param": "search",
+            "value": "$v",
+            "approximate": true
+          }
+        ],
+        "json_records": {
+          "embedded_items": true
+        },
+        "access_keys": [
+          "order_page_url"
+        ],
+        "fields": {
+          "order_page_url": {
+            "json_key": "actions.view.href"
+          },
+          "order_id": {
+            "json_key": "entity_id",
+            "transform": "int"
+          },
+          "order_number": {
+            "json_key": "increment_id"
+          },
+          "purchase_date": {
+            "json_key": "created_at"
+          },
+          "customer_name": {
+            "json_key": "customer_name"
+          },
+          "customer_email": {
+            "json_key": "customer_email"
+          },
+          "status": {
+            "json_key": "status"
+          },
+          "grand_total": {
+            "json_key": "grand_total",
+            "transform": "money"
+          },
+          "subtotal": {
+            "json_key": "subtotal",
+            "transform": "money"
+          },
+          "shipping_handling": {
+            "json_key": "shipping_and_handling",
+            "transform": "money"
+          },
+          "billing_address": {
+            "json_key": "billing_address"
+          },
+          "shipping_address": {
+            "json_key": "shipping_address"
+          },
+          "payment_method": {
+            "json_key": "payment_method"
+          },
+          "bill_to_name": {
+            "json_key": "billing_name"
+          },
+          "ship_to_name": {
+            "json_key": "shipping_name"
+          }
+        }
+      },
+      "update": {
+        "columns": [
+          "status",
+          "notify_message",
+          "tracking_carrier",
+          "tracking_number",
+          "shipping_address",
+          "billing_address"
+        ],
+        "start_url": "{order_page_url}",
+        "goal": "Act on one Magento order page using only the fields given. status='Canceled': click the 'Cancel' button in the top button bar and confirm. notify_message: in the Order Comments section type the message into the comment textarea, check 'Notify Customer by Email', and click 'Submit Comment'. tracking_number (with tracking_carrier): click 'Ship' in the top button bar, on the shipment page use 'Add Tracking Number', pick the carrier, type the number, then 'Submit Shipment'. shipping_address/billing_address: click the 'Edit' link on that address block, update the address fields exactly as given, and save the address.",
+        "script": {
+          "library": "shopping_admin",
+          "source": [
+            "CARRIERS = {'fedex': 'fedex', 'federal express': 'fedex', 'ups': 'ups', 'united parcel service': 'ups',",
+            "            'dhl': 'dhl', 'usps': 'usps', 'united states postal service': 'usps'}",
+            "",
+            "",
+            "def update_orders(site, rows):",
+            "    # Act on each order's page with the given fields, as its buttons and forms do: status",
+            "    # ('canceled' Cancel, 'holded' Hold, back from hold Unhold), notify_message (a comment that",
+            "    # notifies the customer by email), a tracking number (a shipment's tracking), and the",
+            "    # shipping or billing address (the address's Edit form).",
+            "    for row in rows:",
+            "        url = row['order_page_url']",
+            "        order_id = re.search(r'/order_id/(\\d+)', url)",
+            "        site.check(order_id, 'the order page URL has no order id')",
+            "        order_id = order_id.group(1)",
+            "        page = site.get(url)",
+            "        key = admin_form_key(page)",
+            "        new = row.new",
+            "        sent = []",
+            "",
+            "        def post(target, form):",
+            "            result = site.post(target, rows=row, form=form, commit=not sent)",
+            "            sent.append(target)",
+            "            return result",
+            "",
+            "        if new.get('status') is not None:",
+            "            wanted = normalize_text(new['status']).casefold().replace(' ', '')",
+            "            current = normalize_text(page.text('#order_status', optional=True)).casefold().replace(' ', '')",
+            "            buttons = {'canceled': '#order-view-cancel-button', 'cancelled': '#order-view-cancel-button',",
+            "                       'holded': '#order-view-hold-button', 'onhold': '#order-view-hold-button'}",
+            "            if wanted in buttons:",
+            "                target = page.attr(buttons[wanted], 'data-url', optional=True)",
+            "            else:",
+            "                target = page.attr('#order-view-unhold-button', 'data-url', optional=True) if current == 'onhold' else None",
+            "            site.check(target, f\"the order cannot be set to {new['status']!r} from {current!r}\")",
+            "            post(target, {'form_key': key})",
+            "        if new.get('notify_message') is not None:",
+            "            status = page.attr('#history_status option[selected]', 'value', optional=True) or \\",
+            "                page.attr('#history_status option', 'value', optional=True)",
+            "            if not status:",
+            "                # An order whose state has no other status (a pending order) shows an empty status list,",
+            "                # yet the comment must still send the order's status code; the page lists every status.",
+            "                label = normalize_text(page.text('#order_status', optional=True)).casefold()",
+            "                codes = {normalize_text(name).casefold(): value for value, name in",
+            "                         re.findall(r'\\{\"value\":\"(\\w+)\",\"label\":\"([^\"]+)\"\\}', page.response.text)}",
+            "                status = codes.get(label)",
+            "                site.check(status, f'no status code is listed for the order status {label!r}')",
+            "            post(f'/admin/sales/order/addComment/order_id/{order_id}/', {",
+            "                'form_key': key, 'history[status]': status, 'history[comment]': str(new['notify_message']),",
+            "                'history[is_customer_notified]': '1'})",
+            "            first = site.get(url).text('#order_history_block .note-list > li .note-list-comment', optional=True)",
+            "            site.check(normalize_text(first) == normalize_text(new['notify_message']), 'the comment is not the newest one')",
+            "        if new.get('tracking_number') is not None:",
+            "            number = normalize_text(new['tracking_number'])",
+            "            carrier = CARRIERS.get(normalize_text(new.get('tracking_carrier') or '').casefold())",
+            "            site.check(carrier, \"tracking_carrier is 'Federal Express', 'UPS', 'DHL' or 'USPS'\")",
+            "            ship = site.get(f'/admin/admin/order_shipment/new/order_id/{order_id}/')",
+            "            titles = {value: normalize_text(label) for value, label in",
+            "                      re.findall(r'<option value=\"(\\w+)\">([^<]+)</option>', ship.response.text)}",
+            "            form_node = ship.soup.select_one('form#edit_form')",
+            "            if form_node is not None and form_node.select('input[name^=\"shipment[items]\"]'):",
+            "                # No shipment yet: ship every item with the tracking number, as Submit Shipment does.",
+            "                form = ship.form('form#edit_form')",
+            "                form.pop('shipment[send_email]', None)",
+            "                form.pop('shipment[comment_customer_notify]', None)",
+            "                form.update({'tracking[1][carrier_code]': carrier, 'tracking[1][title]': titles.get(carrier, carrier),",
+            "                             'tracking[1][number]': number})",
+            "                post(form.action, form)",
+            "            else:",
+            "                shipments = site.get(f'/admin/sales/order/view/order_id/{order_id}/')",
+            "                links = re.findall(r'/admin/(?:admin/)?order_shipment/view/shipment_id/(\\d+)', shipments.response.text)",
+            "                if not links:",
+            "                    grid = site.get('/admin/mui/index/render/', params={",
+            "                        'namespace': 'sales_order_view_shipment_grid', 'order_id': order_id, 'isAjax': 'true'},",
+            "                        headers={'Accept': 'application/json'}).json()",
+            "                    links = [str(item.get('entity_id')) for item in grid.get('items', [])]",
+            "                site.check(links, 'the order has no shipment and cannot be shipped')",
+            "                view = site.get(f'/admin/admin/order_shipment/view/shipment_id/{links[-1]}/')",
+            "                titles.update({option.get('value'): normalize_text(option.get_text())",
+            "                               for option in view.soup.select('select[name=carrier] option')})",
+            "                post(f'/admin/admin/order_shipment/addTrack/shipment_id/{links[-1]}/', {",
+            "                    'form_key': key, 'carrier': carrier, 'title': titles.get(carrier, carrier), 'number': number})",
+            "            history = site.get(f'/admin/sales/order/commentsHistory/order_id/{order_id}/').text()",
+            "            site.check(f'Tracking number {number} for' in history, 'the order history does not list the tracking number')",
+            "        for role in ('shipping', 'billing'):",
+            "            if new.get(f'{role}_address') is None:",
+            "                continue",
+            "            parts = us_address(site, new[f'{role}_address'])",
+            "            text = page.response.text",
+            "            edits = re.findall(r'(Billing|Shipping) Address\\s*(?:<[^>]*>\\s*)*<a href=\"([^\"]+/sales/order/address/address_id/\\d+/)\"', text)",
+            "            target = next((href for title, href in edits if title.casefold() == role), None)",
+            "            site.check(target, f'the order has no {role} address to edit')",
+            "            form_page = site.get(target)",
+            "            form = form_page.form('form#edit_form')",
+            "            country = form_page.attr('select[name=country_id] option[selected]', 'value', optional=True) or form.get('country_id') or 'US'",
+            "            regions = page_regions(form_page, country)",
+            "            state = parts['state'].casefold()",
+            "            region = next((rid for rid, r in regions.items() if state in (r.get('code', '').casefold(), r.get('name', '').casefold())), None)",
+            "            site.check(region or not regions, f\"{parts['state']!r} is not a region of {country}\")",
+            "            form.update({'street[0]': parts['street'][0], 'street[1]': parts['street'][1] if len(parts['street']) > 1 else '',",
+            "                         'city': parts['city'], 'postcode': parts['postcode'], 'country_id': country,",
+            "                         'region_id': region or '', 'region': regions[region]['name'] if region else parts['state']})",
+            "            post(form.action, form)",
+            "            shown = site.get(url).text()",
+            "            for part in parts['street'] + [parts['city'], parts['postcode']] + ([regions[region]['name']] if region else []):",
+            "                site.check(normalize_text(part) in shown, f'the order page does not show {part!r}')",
+            "        site.check(sent, 'no order field is given')",
+            "        site.confirm(row, landing_url=url)"
+          ]
+        },
+        "endpoint_binding": {
+          "method": "POST",
+          "source_url": "{order_page_url}",
+          "instructions": "Use the order page's own buttons and forms (Cancel, Hold, Submit Comment, Ship, address Edit) with the page's form key."
+        }
+      },
+      "logical": {
+        "description": "Store orders and order status.",
+        "operations": {
+          "update": "UPDATE acts on an order: status 'canceled' (Cancel) or 'holded' (Hold; 'processing' from On Hold is Unhold); notify_message adds an order comment that notifies the customer by email (Notify Customer); tracking_number with tracking_carrier ('Federal Express', 'UPS', 'DHL', 'USPS') ships the order with that tracking number, or adds it to the order's shipment when it is already shipped; shipping_address or billing_address ('street[, line 2], city, state, ZIP') replaces that address of the order."
+        }
+      },
+      "entry_keys": [],
+      "navigation_keys": [
+        "order_page_url"
+      ]
+    },
+    "admin_orders_grid_view": {
+      "start_url": "__SHOPPING_ADMIN__/admin/sales/order/",
+      "columns": [
+        "grid_page_url",
+        "status_filter"
+      ],
+      "notes": {
+        "table": "One row.",
+        "columns": {
+          "grid_page_url": {
+            "description": "grid_page_url is the Orders grid page."
+          },
+          "status_filter": {
+            "description": "status_filter is the applied Status filter's label ('Pending', 'Processing', 'Complete', 'Canceled', 'Closed', 'On Hold', 'Suspected Fraud', 'Payment Review', ...), NULL when none."
+          }
+        }
+      },
+      "endpoint_read": {
+        "access_keys": [
+          "grid_page_url"
+        ],
+        "script": {
+          "library": "shopping_admin",
+          "source": [
+            "def orders_grid_view(site, keys):",
+            "    # The Orders grid's saved view (its current bookmark): the Status filter it applies.",
+            "    _, _, options, status = orders_grid(site)",
+            "    labels = {option['value']: option['label'] for option in options}",
+            "    return [{'grid_page_url': site.url('/admin/sales/order/'), 'status_filter': labels.get(status, status)}]"
+          ]
+        }
+      },
+      "update": {
+        "columns": [
+          "status_filter"
+        ],
+        "start_url": "__SHOPPING_ADMIN__/admin/sales/order/",
+        "goal": "Apply the Orders grid's Status filter (Filters > Status > Apply Filters).",
+        "script": {
+          "library": "shopping_admin",
+          "source": [
+            "def filter_orders_grid(site, rows):",
+            "    # Apply the Orders grid's Status filter as its Filters panel does: the grid saves its current",
+            "    # view (bookmark) with the filter, so the grid page then lists only orders of that status.",
+            "    for row in rows:",
+            "        page, bookmarks, options, _ = orders_grid(site)",
+            "        current = json.loads(json.dumps(bookmarks.get('current') or {}))",
+            "        applied = current.setdefault('filters', {}).setdefault('applied', {'placeholder': True})",
+            "        wanted = None",
+            "        if row.new.get('status_filter') in (None, ''):",
+            "            applied.pop('status', None)",
+            "        else:",
+            "            wanted = option_value(options, row.new['status_filter'], 'order status')",
+            "            applied['status'] = wanted",
+            "        current.setdefault('paging', {})['current'] = 1",
+            "        site.post(bookmarks['storageConfig']['saveUrl'], rows=row, form={",
+            "            'form_key': admin_form_key(page), 'namespace': 'sales_order_grid', 'data': json.dumps({'current': current})})",
+            "        saved = orders_grid(site)[3]",
+            "        site.check(saved == wanted, f'the grid applies status {saved!r}')",
+            "        site.confirm(row, landing_url='/admin/sales/order/')"
+          ]
+        },
+        "endpoint_binding": {
+          "method": "POST",
+          "source_url": "__SHOPPING_ADMIN__/admin/sales/order/",
+          "instructions": "POST /admin/mui/bookmark/save/ with namespace=sales_order_grid and data={\"current\": <the grid's current bookmark state with filters.applied.status = the status code>}."
+        }
+      },
+      "logical": {
+        "description": "The Sales > Orders grid's applied Status filter.",
+        "operations": {
+          "update": "UPDATE admin_orders_grid_view SET status_filter = '<Status label>' filters the grid."
+        },
+        "navigation_notes": [
+          "To look up, show or list the orders of a status in the admin, UPDATE admin_orders_grid_view SET status_filter = '<Status>' and select its grid_page_url: the browser ends on the Orders grid filtered by that status."
+        ]
+      },
+      "row_identity": [
+        "grid_page_url"
+      ],
+      "entry_keys": [],
+      "navigation_keys": [
+        "grid_page_url"
+      ]
+    },
+    "admin_order_items": {
+      "start_url": "{order_page_url}",
+      "columns": [
+        "order_page_url",
+        "product_name",
+        "sku",
+        "color",
+        "size",
+        "item_status",
+        "original_price",
+        "price",
+        "quantity",
+        "subtotal",
+        "tax_amount",
+        "tax_percent",
+        "discount_amount",
+        "row_total"
+      ],
+      "notes": {
+        "columns": {
+          "order_page_url": {
+            "description": "Concrete order View URL used as the access key."
+          },
+          "product_name": {
+            "description": "Product title in the line-item row. A configurable product's line names the configurable product itself (as admin_reviews and admin_product_sales name it), with the chosen options in color and size and the variant's SKU in sku."
+          },
+          "sku": {
+            "description": "SKU token shown below the product title."
+          },
+          "color": {
+            "description": "Configured color option when displayed; NULL on a line that shows no options (a product ordered without a color or size choice, such as a watch or a bag)."
+          },
+          "size": {
+            "description": "Configured size option when displayed; NULL on a line that shows no options."
+          },
+          "price": {
+            "description": "Purchased unit price after any item-level adjustment. original_price is the product's catalog price and price the unit price charged after catalog price rules: lines under the active catalog rule that takes 20% off pants show price = 0.8 x original_price. A cart price rule leaves price as it is and shows in discount_amount; subtotal is price x quantity and row_total is subtotal plus tax_amount minus discount_amount."
+          },
+          "quantity": {
+            "description": "Ordered quantity for the line."
+          },
+          "discount_amount": {
+            "description": "Displayed discount amount for the line."
+          },
+          "row_total": {
+            "description": "Displayed total for the line after discounts/tax treatment."
+          }
+        }
+      },
+      "endpoint_read": {
+        "url": {
+          "source": "access_key",
+          "key": "order_page_url"
+        },
+        "param_bindings": [],
+        "access_keys": [
+          "order_page_url"
+        ],
+        "row_selector": "table.edit-order-table > tbody > tr",
+        "fields": {
+          "product_name": {
+            "selector": ".product-title"
+          },
+          "sku": {
+            "selector": ".product-sku-block",
+            "transform": "sku"
+          },
+          "color": {
+            "selector": "dl.item-options dd:nth-of-type(1)",
+            "missing_is_null": true
+          },
+          "size": {
+            "selector": "dl.item-options dd:nth-of-type(2)",
+            "missing_is_null": true
+          },
+          "item_status": {
+            "selector": ".col-status"
+          },
+          "original_price": {
+            "selector": ".col-price-original .price",
+            "transform": "money"
+          },
+          "price": {
+            "selector": ".col-price .price",
+            "transform": "money"
+          },
+          "quantity": {
+            "selector": ".col-ordered-qty .qty-table td",
+            "transform": "float"
+          },
+          "subtotal": {
+            "selector": ".col-subtotal .price",
+            "transform": "money"
+          },
+          "tax_amount": {
+            "selector": ".col-tax-amount .price",
+            "transform": "money"
+          },
+          "tax_percent": {
+            "selector": ".col-tax-percent",
+            "transform": "percent"
+          },
+          "discount_amount": {
+            "selector": ".col-discont .price",
+            "transform": "money"
+          },
+          "row_total": {
+            "selector": ".col-total .price",
+            "transform": "money"
+          }
+        }
+      },
+      "logical": {
+        "description": "Line items, quantities, prices and discounts within an order."
+      },
+      "entry_keys": [
+        "order_page_url"
+      ],
+      "navigation_keys": []
+    },
+    "admin_customers": {
+      "start_url": "__SHOPPING_ADMIN__/admin/customer/index/",
+      "columns": [
+        "customer_page_url",
+        "customer_id",
+        "name",
+        "email",
+        "group_name",
+        "phone",
+        "zip",
+        "country",
+        "state",
+        "customer_since",
+        "city",
+        "address"
+      ],
+      "notes": {
+        "columns": {
+          "customer_page_url": {
+            "description": "Customer detail URL when exposed by the grid."
+          },
+          "name": {
+            "description": "Customer full name."
+          },
+          "email": {
+            "description": "Customer email address."
+          },
+          "phone": {
+            "description": "phone is the billing phone as entered: digits only ('4125550123') or formatted ('(412) 555-0199'). Match a phone number by its digits: regexp_replace(phone, '[^0-9]', '', 'g') = the number's digits without a leading country code 1."
+          },
+          "zip": {
+            "description": "zip is the ZIP code of the customer's billing address."
+          },
+          "state": {
+            "description": "state is the state of the customer's billing address."
+          },
+          "city": {
+            "description": "city is the city of the customer's billing address. Every customer has one, including a customer who has placed no orders."
+          },
+          "address": {
+            "description": "address is the customer's full billing address as the grid's Billing Address column gives it: street, city, state and ZIP."
+          }
+        }
+      },
+      "endpoint_read": {
+        "url": {
+          "source": "fixed",
+          "fixed": "/admin/mui/index/render/?namespace=customer_listing&filters%5Bplaceholder%5D=true&paging%5BpageSize%5D=100&paging%5Bcurrent%5D=1&search=&keywordUpdated=false&sorting%5Bfield%5D=name&sorting%5Bdirection%5D=asc&isAjax=true",
+          "landing": "/admin/customer/index/"
+        },
+        "pagination": {
+          "page_param": "paging[current]",
+          "limit_param": "paging[pageSize]",
+          "max_page_size": 100,
+          "short_page_ends": true
+        },
+        "param_bindings": [
+          {
+            "match": "name = '$v'",
+            "param": "search",
+            "value": "$v",
+            "approximate": true
+          },
+          {
+            "match": "email = '$v'",
+            "param": "search",
+            "value": "$v",
+            "approximate": true
+          }
+        ],
+        "json_records": {
+          "embedded_items": true
+        },
+        "access_keys": [
+          "customer_page_url"
+        ],
+        "fields": {
+          "customer_page_url": {
+            "json_key": "actions.edit.href"
+          },
+          "customer_id": {
+            "json_key": "entity_id",
+            "transform": "int"
+          },
+          "name": {
+            "json_key": "name"
+          },
+          "email": {
+            "json_key": "email"
+          },
+          "group_name": {
+            "json_key": "group_id"
+          },
+          "phone": {
+            "json_key": "billing_telephone"
+          },
+          "zip": {
+            "json_key": "billing_postcode"
+          },
+          "country": {
+            "json_key": "billing_country_id"
+          },
+          "state": {
+            "json_key": "billing_region"
+          },
+          "customer_since": {
+            "json_key": "created_at"
+          },
+          "city": {
+            "json_key": "billing_city"
+          },
+          "address": {
+            "json_key": "billing_full"
+          }
+        }
+      },
+      "logical": {
+        "description": "Store customer identities and contact details.",
+        "efficiency_notes": [
+          "A customer's city, state and address are read here by name, also for a customer without orders; admin_orders holds only the addresses of placed orders."
+        ]
+      },
+      "entry_keys": [],
+      "navigation_keys": [
+        "customer_page_url"
+      ]
+    },
+    "admin_reviews": {
+      "start_url": "__SHOPPING_ADMIN__/admin/review/product/index/",
+      "columns": [
+        "review_page_url",
+        "review_id",
+        "product_name",
+        "sku",
+        "customer_name",
+        "status",
+        "title",
+        "nickname",
+        "detail",
+        "visibility",
+        "created_at"
+      ],
+      "notes": {
+        "columns": {
+          "review_page_url": {
+            "description": "Review edit URL (row title attribute); access key for admin_review_details and for review status updates/deletes."
+          },
+          "product_name": {
+            "description": "product_name is the reviewed product's full name, for example 'Hera Pullover Hoodie'. When a task names a product informally ('Hera hoodie'), match its distinctive word (product_name ILIKE '%Hera%') and judge the rest locally, never the task's whole phrase. sku is the reviewed product's own SKU as admin_products.sku lists it, that of a configurable or standalone product and never a variant's: compare sku to match reviews with products, since names here hold marks as characters where admin_products.name has entities."
+          },
+          "customer_name": {
+            "description": "customer_name is the reviewer's nickname as the grid shows it, not a customer's full name. The name of a reviewing customer is COALESCE(admin_review_details.author_name, customer_name): the account name for a customer's review, the nickname for a guest's; their email is admin_review_details.author_email."
+          },
+          "status": {
+            "description": "status is the review's status: 'Pending', 'Approved' or 'Not Approved'."
+          },
+          "detail": {
+            "description": "detail is the review text's 50-character preview as the grid shows it, not the review's text: never filter on it; find reviews that mention a term with admin_reviews_by_text, and judge a review's full text (opinions, reasons, complaints) through admin_review_details.detail."
+          }
+        }
+      },
+      "endpoint_read": {
+        "url": {
+          "source": "fixed",
+          "fixed": "/admin/review/product/index/?filter=",
+          "landing": "/admin/review/product/index/"
+        },
+        "pagination": {
+          "page_param": "page",
+          "limit_param": "limit",
+          "max_page_size": 200,
+          "short_page_ends": true
+        },
+        "param_bindings": [
+          {
+            "match": "semantic_like(title, $kw)",
+            "url_filter": {
+              "param": "title",
+              "value": "$kw"
+            },
+            "approximate": false
+          }
+        ],
+        "access_keys": [
+          "review_page_url"
+        ],
+        "row_selector": "#reviewGrid_table tbody tr[title]",
+        "fields": {
+          "review_page_url": {
+            "attr": "title"
+          },
+          "review_id": {
+            "selector": ".col-review_id",
+            "transform": "int"
+          },
+          "product_name": {
+            "selector": ".col-name:not(.col-nickname)"
+          },
+          "sku": {
+            "selector": ".col-sku"
+          },
+          "customer_name": {
+            "selector": ".col-name.col-nickname"
+          },
+          "status": {
+            "selector": ".col-status"
+          },
+          "title": {
+            "selector": ".col-title"
+          },
+          "nickname": {
+            "selector": ".col-name.col-nickname"
+          },
+          "detail": {
+            "selector": ".col-detail"
+          },
+          "visibility": {
+            "selector": ".col-visible_in"
+          },
+          "created_at": {
+            "selector": ".col-created_at",
+            "transform": "datetime"
+          }
+        }
+      },
+      "update": {
+        "columns": [
+          "status"
+        ],
+        "start_url": "{review_page_url}",
+        "goal": "On the review edit page, set the 'Status' dropdown to the requested state (Approved, Pending, or Not Approved) and click 'Save Review'. Finish when the page confirms the save.",
+        "endpoint_binding": {
+          "method": "POST",
+          "source_url": "{review_page_url}",
+          "form_selector": "form#edit_form",
+          "payload": {
+            "status_id": "$value:status"
+          },
+          "value_maps": {
+            "status": {
+              "Approved": "1",
+              "Pending": "2",
+              "Not Approved": "3"
+            }
+          },
+          "navigate_after": true,
+          "landing_url": "{review_page_url}",
+          "verification_hints": {
+            "status_codes": [
+              200,
+              302
+            ]
+          }
+        },
+        "script": {
+          "library": "shopping_admin",
+          "source": [
+            "REVIEW_STATUS = {'approved': '1', '1': '1', 'pending': '2', '2': '2', 'not approved': '3', '3': '3'}",
+            "STATUS_LABEL = {'1': 'Approved', '2': 'Pending', '3': 'Not Approved'}",
+            "",
+            "",
+            "def update_reviews(site, rows):",
+            "    # Set the reviews' status with the review grid's Update Status mass action, one request for all the",
+            "    # reviews given the same status (one edit-form save per review would run out of requests for a few",
+            "    # hundred), then read the grid's Status column.",
+            "    rows, groups = list(rows), {}",
+            "    for row in rows:",
+            "        site.check(row.new.get('status') is not None, 'no review status is given')",
+            "        status = REVIEW_STATUS.get(normalize_text(row.new['status']).casefold())",
+            "        site.check(status is not None, \"status is 'Approved', 'Pending' or 'Not Approved'\")",
+            "        groups.setdefault(status, []).append(row)",
+            "    ids = {row.index: review_id(site, row['review_page_url']) for row in rows}",
+            "    grid = site.get('/admin/review/product/index/')",
+            "    action, key = review_mass_action(grid, 'update_status'), admin_form_key(grid)",
+            "    for status, group in groups.items():",
+            "        site.post(action, rows=group, form={'form_key': key, 'massaction_prepare_key': 'reviews',",
+            "                                            'reviews': ','.join(ids[row.index] for row in group), 'status': status})",
+            "    listed = review_grid(site)",
+            "    for status, group in groups.items():",
+            "        for row in group:",
+            "            shown = listed.get(ids[row.index])",
+            "            site.check(shown == STATUS_LABEL[status], f'review {ids[row.index]} shows the status {shown!r}')",
+            "    # One review lands on its own edit page, several on the grid that lists them.",
+            "    site.confirm(rows, landing_url=rows[0]['review_page_url'] if len(rows) == 1 else '/admin/review/product/index/')"
+          ]
+        }
+      },
+      "delete": {
+        "start_url": "{review_page_url}",
+        "goal": "On the review edit page, click 'Delete Review' and confirm the deletion prompt. Finish when the review grid reloads without the deleted review.",
+        "endpoint_binding": {
+          "method": "POST",
+          "source_url": "{review_page_url}",
+          "action_regex": "(https?://[^\\\"']+/admin/review/product/delete/id/\\d+/[^\\\"']*)",
+          "include_hidden_page": true,
+          "navigate_after": true,
+          "verification_hints": {
+            "status_codes": [
+              200,
+              302
+            ]
+          }
+        },
+        "script": {
+          "library": "shopping_admin",
+          "source": [
+            "def delete_reviews(site, rows):",
+            "    # Delete the reviews with the review grid's Delete mass action, as its Submit button sends it,",
+            "    # then read the grid: a deleted review is no longer listed.",
+            "    rows = list(rows)",
+            "    ids = {row.index: review_id(site, row['review_page_url']) for row in rows}",
+            "    grid = site.get('/admin/review/product/index/')",
+            "    site.post(review_mass_action(grid, 'delete'), rows=rows, form={",
+            "        'form_key': admin_form_key(grid), 'massaction_prepare_key': 'reviews', 'reviews': ','.join(ids.values())})",
+            "    listed = review_grid(site)",
+            "    for row in rows:",
+            "        site.check(ids[row.index] not in listed, f'review {ids[row.index]} is still listed')",
+            "    site.confirm(rows, landing_url='/admin/review/product/index/')"
+          ]
+        }
+      },
+      "logical": {
+        "description": "Store review listings; full detail fields belong to admin_review_details. created_at is the grid's Created time, to the second; reviews were entered in a few bursts, so most share their created_at with other reviews (351 reviews have 16 distinct values)."
+      },
+      "entry_keys": [],
+      "navigation_keys": [
+        "review_page_url"
+      ]
+    },
+    "admin_reviews_by_text": {
+      "start_url": "__SHOPPING_ADMIN__/admin/review/product/index/",
+      "columns": [
+        "text_contains",
+        "review_page_url",
+        "review_id",
+        "product_name",
+        "sku",
+        "customer_name",
+        "status",
+        "title",
+        "created_at"
+      ],
+      "notes": {
+        "table": "Matches include reviews of any status.",
+        "columns": {
+          "text_contains": {
+            "description": "text_contains is a word or phrase the review's own text contains (a case-insensitive literal substring of its whole text), the access key; every row repeats it. It is matched against review text only, never the product name or the reviewer: a product's reviews are admin_reviews rows filtered by product_name."
+          },
+          "review_page_url": {
+            "description": "review_page_url is the review's edit page, the same value as admin_reviews.review_page_url and the access key of admin_review_details."
+          },
+          "review_id": {
+            "description": "review_id is the review's ID."
+          },
+          "product_name": {
+            "description": "product_name is the reviewed product."
+          },
+          "sku": {
+            "description": "sku is the reviewed product's SKU."
+          },
+          "customer_name": {
+            "description": "customer_name is the reviewer's nickname."
+          },
+          "status": {
+            "description": "status is 'Approved', 'Pending' or 'Not Approved'."
+          },
+          "title": {
+            "description": "title is the review's title."
+          },
+          "created_at": {
+            "description": "created_at is when the review was written."
+          }
+        }
+      },
+      "endpoint_read": {
+        "access_keys": [
+          "text_contains"
+        ],
+        "script": {
+          "library": "shopping_admin",
+          "source": [
+            "def reviews_mentioning(site, keys):",
+            "    # The review grid filtered by Review text: its filter matches the full review text (the grid",
+            "    # shows only a 50-character preview), case-insensitively, as a literal substring.",
+            "    rows = []",
+            "    for key in keys:",
+            "        term = str(key['text_contains'])",
+            "        url = report_url('/admin/review/product/index/', [('detail', term)])",
+            "        page_number = 1",
+            "        while True:",
+            "            page = site.get(f'{url}&limit=200&page={page_number}')",
+            "            found = site.rows(page, 'admin_reviews')",
+            "            for row in found:",
+            "                rows.append({'text_contains': key['text_contains'],",
+            "                             **{column: row.get(column) for column in REVIEW_COLUMNS}})",
+            "            # A page past the last repeats the last page, so a short page ends the list.",
+            "            if len(found) < 200:",
+            "                break",
+            "            page_number += 1",
+            "    return rows",
+            "",
+            "",
+            "REVIEW_COLUMNS = ('review_page_url', 'review_id', 'product_name', 'sku', 'customer_name', 'status', 'title',",
+            "                  'created_at')"
+          ]
+        }
+      },
+      "logical": {
+        "description": "Reviews whose text mentions a term.",
+        "efficiency_notes": [
+          "To count or list reviews whose text mentions a word or phrase, read this table with text_contains = the phrase (one request per page of matches) instead of reading every review's detail page."
+        ]
+      },
+      "row_identity": [],
+      "entry_keys": [
+        "text_contains"
+      ],
+      "navigation_keys": []
+    },
+    "admin_review_grid": {
+      "start_url": "__SHOPPING_ADMIN__/admin/review/product/index/",
+      "columns": [
+        "status_filter",
+        "page_size",
+        "grid_page",
+        "grid_position",
+        "review_page_url",
+        "review_id",
+        "product_name",
+        "sku",
+        "customer_name",
+        "status",
+        "title",
+        "created_at"
+      ],
+      "notes": {
+        "table": "One row per row of one page of the Marketing > Reviews grid sorted by Created, newest first, under a Status filter and page size; the other columns hold the row's admin_reviews values. Reviews that share a created_at come in the grid's own order, which follows neither review_id nor any other column the grid shows, and which can differ with the Status filter; grid_position keeps it.",
+        "columns": {
+          "status_filter": {
+            "description": "status_filter is the grid's Status filter, an access key: 'Approved', 'Pending', 'Not Approved', or 'Any' for no filter; every row repeats it."
+          },
+          "page_size": {
+            "description": "page_size is the grid's rows per page, an access key: one of the grid's choices 20, 30, 50, 100 and 200."
+          },
+          "grid_page": {
+            "description": "grid_page is the page read, from 1, an access key; a page past the last has no rows."
+          },
+          "grid_position": {
+            "description": "grid_position is the row's place in the grid at that filter and page size, from 1: (grid_page - 1) * page_size plus its row on the page."
+          }
+        }
+      },
+      "endpoint_read": {
+        "access_keys": [
+          "status_filter",
+          "page_size",
+          "grid_page"
+        ],
+        "script": {
+          "library": "shopping_admin",
+          "source": [
+            "REVIEW_FILTERS = {'approved': '1', 'pending': '2', 'not approved': '3', 'any': ''}",
+            "REVIEW_LABELS = {'1': 'Approved', '2': 'Pending', '3': 'Not Approved'}",
+            "PAGE_SIZES = (20, 30, 50, 100, 200)",
+            "REVIEW_COLUMNS = ('review_page_url', 'review_id', 'product_name', 'sku', 'customer_name', 'status',",
+            "                  'title', 'created_at')",
+            "",
+            "",
+            "def review_grid_pages(site, keys):",
+            "    # Pages of the review grid sorted by Created, newest first, under a Status filter, with each row's",
+            "    # place in the grid. The grid keeps its filter, sort and page size in the admin session: its",
+            "    # default view is restored at the end.",
+            "    rows = []",
+            "    for key in keys:",
+            "        code = REVIEW_FILTERS.get(normalize_text(key['status_filter']).casefold())",
+            "        site.check(code is not None, \"status_filter is 'Approved', 'Pending', 'Not Approved' or 'Any'\")",
+            "        size, number = int(key['page_size']), int(key['grid_page'])",
+            "        site.check(size in PAGE_SIZES, f'page_size is one of the grid choices {PAGE_SIZES}')",
+            "        site.check(number >= 1, 'grid_page counts from 1')",
+            "        url = report_url('/admin/review/product/index/', [('status', code)] if code else [])",
+            "        page = site.get(url, params={'limit': size, 'page': number, 'sort': 'created_at', 'dir': 'desc'})",
+            "        shown = page.attr('#reviewGrid_filter_status option[selected]', 'value', optional=True) or ''",
+            "        site.check(shown == code, f'the grid applies the status filter {shown!r}')",
+            "        site.check(page.attr('#reviewGrid_page-limit option[selected]', 'value') == str(size),",
+            "                   'the grid shows another page size')",
+            "        site.check('_descend' in page.attr('th[data-sort=\"created_at\"]', 'class'),",
+            "                   'the grid is not sorted by Created, newest first')",
+            "        total = int(page.text('#reviewGrid-total-count').replace(',', ''))",
+            "        start = (number - 1) * size",
+            "        if start >= total:",
+            "            # A page past the last shows the last page again.",
+            "            continue",
+            "        found = site.rows(page, 'admin_reviews')",
+            "        site.check(len(found) == min(size, total - start), f'page {number} lists {len(found)} rows')",
+            "        for index, row in enumerate(found, 1):",
+            "            site.check(not code or normalize_text(row.get('status')) == REVIEW_LABELS[code],",
+            "                       f\"review {row.get('review_id')} has the status {row.get('status')!r}\")",
+            "            rows.append({'status_filter': key['status_filter'], 'page_size': key['page_size'],",
+            "                         'grid_page': key['grid_page'], 'grid_position': start + index,",
+            "                         **{column: row.get(column) for column in REVIEW_COLUMNS}})",
+            "    site.get('/admin/review/product/index/', params={",
+            "        'filter': '', 'limit': 20, 'page': 1, 'sort': 'created_at', 'dir': 'desc'})",
+            "    return rows"
+          ]
+        }
+      },
+      "logical": {
+        "description": "Reviews in the review grid's own order (Created, newest first), one grid page at a time."
+      },
+      "row_identity": [],
+      "entry_keys": [
+        "status_filter",
+        "page_size",
+        "grid_page"
+      ],
+      "navigation_keys": []
+    },
+    "admin_review_details": {
+      "start_url": "{review_page_url}",
+      "columns": [
+        "review_page_url",
+        "title",
+        "nickname",
+        "status",
+        "detail",
+        "rating",
+        "author_name",
+        "author_email"
+      ],
+      "notes": {
+        "table": "A 4-star review can name a drawback, a low-rated one a strength, and a review's point can be in its title alone. A SATISFY condition judges the review text alone and never names the product, since reviewers call a product other names (shorts can be 'shoes').",
+        "columns": {
+          "review_page_url": {
+            "description": "Concrete review edit URL from admin_reviews; the single-row access key."
+          },
+          "status": {
+            "description": "Approved/Pending/Not Approved select state on the edit page."
+          },
+          "detail": {
+            "description": "Full review body from the Detail textarea."
+          },
+          "rating": {
+            "description": "rating is the 1-5 star rating chosen on the edit page (NULL when unrated)."
+          },
+          "author_name": {
+            "description": "author_name is the review's author as the edit page shows it: the customer's account name; NULL for a guest's review, whose name is the nickname."
+          },
+          "author_email": {
+            "description": "author_email is the reviewing customer's email; NULL for a guest's review."
+          }
+        }
+      },
+      "endpoint_read": {
+        "url": {
+          "source": "access_key",
+          "key": "review_page_url"
+        },
+        "param_bindings": [],
+        "access_keys": [
+          "review_page_url"
+        ],
+        "fields": {
+          "title": {
+            "selector": "input[name=title]",
+            "attr": "value"
+          },
+          "nickname": {
+            "selector": "input[name=nickname]",
+            "attr": "value"
+          },
+          "status": {
+            "selector": "select[name=status_id] option[selected]"
+          },
+          "detail": {
+            "selector": "textarea[name=detail]"
+          },
+          "rating": {
+            "selector": "input[name^='ratings']:checked",
+            "attr": "value",
+            "transform": "rating_stars"
+          },
+          "author_name": {
+            "selector": "#customer a[href*='/customer/index/edit/']",
+            "missing_is_null": true
+          },
+          "author_email": {
+            "selector": "#customer a[href^='mailto:']",
+            "attr": "href",
+            "transform": "url_path",
+            "missing_is_null": true
+          }
+        }
+      },
+      "logical": {
+        "description": "Full content and rating of an individual store review."
+      },
+      "entry_keys": [
+        "review_page_url"
+      ],
+      "navigation_keys": []
+    },
+    "admin_invoices": {
+      "start_url": "__SHOPPING_ADMIN__/admin/sales/invoice/",
+      "columns": [
+        "invoice_page_url",
+        "invoice_number",
+        "order_number",
+        "invoice_date",
+        "order_date",
+        "bill_to_name",
+        "status",
+        "grand_total",
+        "subtotal",
+        "shipping_handling"
+      ],
+      "notes": {
+        "columns": {
+          "invoice_page_url": {
+            "description": "Concrete invoice View URL."
+          },
+          "invoice_number": {
+            "description": "Padded invoice number."
+          },
+          "grand_total": {
+            "description": "Invoice grand total in base and purchased currency."
+          }
+        }
+      },
+      "endpoint_read": {
+        "url": {
+          "source": "fixed",
+          "fixed": "/admin/mui/index/render/?namespace=sales_order_invoice_grid&filters%5Bplaceholder%5D=true&paging%5BpageSize%5D=200&paging%5Bcurrent%5D=1&search=&keywordUpdated=false&sorting%5Bfield%5D=increment_id&sorting%5Bdirection%5D=asc&isAjax=true",
+          "landing": "/admin/sales/invoice/"
+        },
+        "pagination": {
+          "page_param": "paging[current]",
+          "limit_param": "paging[pageSize]",
+          "max_page_size": 200,
+          "short_page_ends": true
+        },
+        "param_bindings": [],
+        "json_records": {
+          "embedded_items": true
+        },
+        "access_keys": [
+          "invoice_page_url"
+        ],
+        "fields": {
+          "invoice_page_url": {
+            "json_key": "actions.view.href"
+          },
+          "invoice_number": {
+            "json_key": "increment_id"
+          },
+          "order_number": {
+            "json_key": "order_increment_id"
+          },
+          "invoice_date": {
+            "json_key": "created_at"
+          },
+          "order_date": {
+            "json_key": "order_created_at"
+          },
+          "bill_to_name": {
+            "json_key": "billing_name"
+          },
+          "status": {
+            "json_key": "state"
+          },
+          "grand_total": {
+            "json_key": "grand_total",
+            "transform": "money"
+          },
+          "subtotal": {
+            "json_key": "subtotal",
+            "transform": "money"
+          },
+          "shipping_handling": {
+            "json_key": "shipping_and_handling",
+            "transform": "money"
+          }
+        }
+      },
+      "logical": {
+        "description": "Store invoices and invoice amounts."
+      },
+      "entry_keys": [],
+      "navigation_keys": [
+        "invoice_page_url"
+      ]
+    },
+    "admin_bestsellers": {
+      "start_url": "__SHOPPING_ADMIN__/admin/reports/report_sales/bestsellers/",
+      "columns": [
+        "period",
+        "report_from",
+        "report_to",
+        "interval",
+        "period_rank",
+        "product_name",
+        "price",
+        "order_quantity"
+      ],
+      "notes": {
+        "table": "Each period's top five is by quantity ordered, canceled orders excluded. Every other order counts, pending ones included.",
+        "columns": {
+          "period_rank": {
+            "description": "period_rank is the product's position in its period's list, from 1."
+          },
+          "product_name": {
+            "description": "product_name is the product's name with its options, as the report lists it, for example 'Atlas Fitness Tank-L-Blue'."
+          },
+          "price": {
+            "description": "price is the product's price. It is the unit price the product sold at, after catalog price rules, so a pants variant sold under the 20%-off rule shows 80% of its admin_products.price."
+          },
+          "order_quantity": {
+            "description": "order_quantity is the quantity ordered in the period. Products often tie: the site lists tied products in no stable order."
+          }
+        }
+      },
+      "endpoint_read": {
+        "access_keys": [
+          "period",
+          "report_from",
+          "report_to"
+        ],
+        "script": {
+          "library": "shopping_admin",
+          "source": [
+            "def bestsellers(site, keys):",
+            "    # The Bestsellers report for each (period, from, to): the top products of each period.",
+            "    rows = []",
+            "    for key in keys:",
+            "        url = report_url('/admin/reports/report_sales/bestsellers/', [",
+            "            ('from', report_date(key['report_from'])), ('to', report_date(key['report_to'])),",
+            "            ('period_type', report_period(site, key)), ('show_empty_rows', 0)])",
+            "        fields = {'product_name': ('.col-product_name', 'text'), 'price': ('.col-product_price', 'money'),",
+            "                  'order_quantity': ('.col-qty_ordered', 'int')}",
+            "        rows.extend(dict(row, **key_columns(key)) for row in period_rows(site.get(url), fields))",
+            "    return rows"
+          ]
+        }
+      },
+      "logical": {
+        "description": "The top five best-selling products of each period of a date range (Bestsellers report).",
+        "efficiency_notes": [
+          "For the best-selling products of a year, quarter or month, read one period that covers it: period 'year' with report_from and report_to spanning it (2021-01-01 to 2021-12-31 for 2021, 2021-07-01 to 2021-09-30 for Quarter 3 2021, 2021-05-01 to 2021-05-31 for May 2021); never add up monthly rows, since each period lists only its top five.",
+          "For totals by brand or any other grouping of all products ordered, use admin_product_sales, which lists every product ordered."
+        ]
+      },
+      "row_identity": [],
+      "entry_keys": [
+        "period",
+        "report_from",
+        "report_to"
+      ],
+      "navigation_keys": []
+    },
+    "admin_search_terms": {
+      "start_url": "__SHOPPING_ADMIN__/admin/search/term/report/",
+      "columns": [
+        "term_page_url",
+        "term_id",
+        "query",
+        "store",
+        "results",
+        "hits"
+      ],
+      "notes": {
+        "columns": {
+          "term_page_url": {
+            "description": "Optional row URL if the report exposes one."
+          },
+          "query": {
+            "description": "query is the search phrase shoppers entered. Store products are named after their product line, the product name's first word ('Hero Hoodie' is the Hero line). Outside brands appear as queries too."
+          },
+          "results": {
+            "description": "Number of search results for the recorded query."
+          },
+          "hits": {
+            "description": "hits is the number of times the query was searched (Uses). The Dashboard's Top Search Terms are the queries that found results (results > 0) ranked by hits."
+          }
+        }
+      },
+      "endpoint_read": {
+        "url": {
+          "source": "fixed",
+          "fixed": "/admin/search/term/report/?filter=&limit=200",
+          "landing": "/admin/search/term/report/"
+        },
+        "param_bindings": [],
+        "access_keys": [
+          "term_page_url"
+        ],
+        "row_selector": "#searchReportGrid_table tbody > tr[data-role=row]",
+        "fields": {
+          "term_page_url": {
+            "attr": "title"
+          },
+          "term_id": {
+            "selector": ".col-query_id",
+            "transform": "int"
+          },
+          "query": {
+            "selector": ".col-query_text"
+          },
+          "store": {
+            "selector": ".col-store_id"
+          },
+          "results": {
+            "selector": ".col-num_results",
+            "transform": "int"
+          },
+          "hits": {
+            "selector": ".col-popularity",
+            "transform": "int"
+          }
+        }
+      },
+      "logical": {
+        "description": "Search terms used by store customers and their frequencies."
+      },
+      "entry_keys": [],
+      "navigation_keys": [
+        "term_page_url"
+      ]
+    },
+    "admin_sales_reports": {
+      "start_url": "__SHOPPING_ADMIN__/admin/reports/report_sales/sales/",
+      "columns": [
+        "period",
+        "report_from",
+        "report_to",
+        "order_status",
+        "interval",
+        "orders",
+        "sales_items",
+        "sales_total",
+        "invoiced",
+        "refunded",
+        "sales_tax",
+        "sales_shipping",
+        "sales_discount",
+        "canceled"
+      ],
+      "notes": {
+        "table": "Each period counts the orders created in it. Under one order_status, a period's orders, sales_total, sales_items and sales_shipping are the number of admin_orders rows of that status whose purchase_date falls in the period and the sums of their grand_total, item quantities and shipping_handling; sales_discount is their cart price rule discount.",
+        "columns": {
+          "interval": {
+            "description": "interval is the only column that tells a row's period, since report_from and report_to are the whole report's range and the same on every row: a monthly row's month is the number before '/'."
+          },
+          "order_status": {
+            "description": "order_status is the orders' status, an access key: 'any' or one of 'complete', 'canceled', 'closed', 'processing', 'holded' (On Hold), 'fraud' (Suspected Fraud), 'payment_review'. 'any' leaves out canceled orders, which only 'canceled' reports, so it is not the sum over the statuses. Pending orders have no order_status here, and 'any' takes in only 2 of the 10 pending orders."
+          },
+          "orders": {
+            "description": "orders is the number of orders in the period."
+          },
+          "sales_items": {
+            "description": "sales_items is the quantity of items ordered."
+          },
+          "sales_total": {
+            "description": "sales_total is the orders' sales total."
+          },
+          "invoiced": {
+            "description": "invoiced is the amount invoiced."
+          },
+          "refunded": {
+            "description": "refunded is the amount refunded."
+          },
+          "sales_tax": {
+            "description": "sales_tax is the tax amount."
+          },
+          "sales_shipping": {
+            "description": "sales_shipping is the shipping amount."
+          },
+          "sales_discount": {
+            "description": "sales_discount is the discount amount."
+          },
+          "canceled": {
+            "description": "canceled is the amount canceled. It is $0.00 on every row, under order_status 'canceled' too: the store records no canceled amount on its orders, so the money of canceled orders is the sales_total (with sales_items and sales_shipping) reported under order_status 'canceled'."
+          }
+        }
+      },
+      "endpoint_read": {
+        "access_keys": [
+          "period",
+          "report_from",
+          "report_to",
+          "order_status"
+        ],
+        "script": {
+          "library": "shopping_admin",
+          "source": [
+            "STATUSES = ('canceled', 'closed', 'complete', 'fraud', 'holded', 'payment_review',",
+            "            'paypal_canceled_reversal', 'paypal_reversed', 'processing')",
+            "FIELDS = {",
+            "    'orders': ('.col-orders_count', 'int'), 'sales_items': ('.col-total_qty_ordered', 'int'),",
+            "    'sales_total': ('.col-total_income_amount', 'money'), 'invoiced': ('.col-total_invoiced_amount', 'money'),",
+            "    'refunded': ('.col-total_refunded_amount', 'money'), 'sales_tax': ('.col-total_tax_amount', 'money'),",
+            "    'sales_shipping': ('.col-total_shipping_amount', 'money'),",
+            "    'sales_discount': ('.col-total_discount_amount', 'money'),",
+            "    'canceled': ('.col-total_canceled_amount', 'money'),",
+            "}",
+            "",
+            "",
+            "def sales_report(site, keys):",
+            "    # The Sales (orders) report for each (period, from, to, order status), by order creation date.",
+            "    rows = []",
+            "    for key in keys:",
+            "        status = str(key.get('order_status') or '').strip().lower()",
+            "        site.check(status == 'any' or status in STATUSES,",
+            "                   f\"order_status must be 'any' or one of {STATUSES}, got {key.get('order_status')!r}\")",
+            "        fields = [('report_type', 'created_at_order'), ('period_type', report_period(site, key)),",
+            "                  ('from', report_date(key['report_from'])), ('to', report_date(key['report_to'])),",
+            "                  ('show_order_statuses', 0 if status == 'any' else 1)]",
+            "        if status != 'any':",
+            "            fields.append(('order_statuses[]', status))",
+            "        fields += [('show_empty_rows', 0), ('show_actual_columns', 1)]",
+            "        page = site.get(report_url('/admin/reports/report_sales/sales/', fields))",
+            "        for row in period_rows(page, FIELDS):",
+            "            row.pop('period_rank')",
+            "            rows.append(dict(row, order_status=key['order_status'], **key_columns(key)))",
+            "    return rows"
+          ]
+        }
+      },
+      "logical": {
+        "description": "Order counts and totals per period of a date range, for one order status (Sales report).",
+        "efficiency_notes": [
+          "For monthly counts over a span, read period 'month' from the span's first day to its last day once; months without orders have no row."
+        ]
+      },
+      "row_identity": [],
+      "entry_keys": [
+        "period",
+        "report_from",
+        "report_to",
+        "order_status"
+      ],
+      "navigation_keys": []
+    },
+    "admin_refund_reports": {
+      "start_url": "__SHOPPING_ADMIN__/admin/reports/report_sales/refunded/",
+      "columns": [
+        "interval",
+        "refunded_orders",
+        "total_refunded",
+        "online_refunds",
+        "offline_refunds",
+        "report_from",
+        "report_to",
+        "period"
+      ],
+      "endpoint_read": {
+        "url": {
+          "source": "fixed",
+          "fixed": "/admin/reports/report_sales/refunded/?filter=ZnJvbT0wMSUyRjAxJTJGMjAyMCZ0bz0xMiUyRjMxJTJGMjAyOSZwZXJpb2RfdHlwZT1tb250aCZzaG93X2VtcHR5X3Jvd3M9MA%3D%3D&limit=200",
+          "landing": "/admin/reports/report_sales/refunded/"
+        },
+        "param_bindings": [],
+        "access_keys": [],
+        "row_selector": "tbody tr[title]",
+        "fields": {
+          "interval": {
+            "selector": ".col-period"
+          },
+          "refunded_orders": {
+            "selector": ".col-orders_count",
+            "transform": "int"
+          },
+          "total_refunded": {
+            "selector": ".col-refunded",
+            "transform": "money"
+          },
+          "online_refunds": {
+            "selector": ".col-online_refunded",
+            "transform": "money"
+          },
+          "offline_refunds": {
+            "selector": ".col-offline_refunded",
+            "transform": "money"
+          },
+          "report_from": {
+            "value": "01/01/2020"
+          },
+          "report_to": {
+            "value": "12/31/2029"
+          },
+          "period": {
+            "value": "month"
+          }
+        }
+      },
+      "logical": {
+        "description": "Refund aggregates by report interval."
+      },
+      "entry_keys": [],
+      "navigation_keys": []
+    },
+    "admin_tax_reports": {
+      "start_url": "__SHOPPING_ADMIN__/admin/reports/report_sales/tax/",
+      "columns": [
+        "interval",
+        "tax",
+        "rate",
+        "orders",
+        "tax_amount",
+        "report_from",
+        "report_to",
+        "period"
+      ],
+      "endpoint_read": {
+        "url": {
+          "source": "fixed",
+          "fixed": "/admin/reports/report_sales/tax/?filter=ZnJvbT0wMSUyRjAxJTJGMjAyMCZ0bz0xMiUyRjMxJTJGMjAyOSZwZXJpb2RfdHlwZT1tb250aCZzaG93X2VtcHR5X3Jvd3M9MA%3D%3D&limit=200",
+          "landing": "/admin/reports/report_sales/tax/"
+        },
+        "param_bindings": [],
+        "access_keys": [],
+        "row_selector": "tbody tr[title]",
+        "fields": {
+          "interval": {
+            "selector": ".col-period"
+          },
+          "tax": {
+            "selector": ".col-code"
+          },
+          "rate": {
+            "selector": ".col-percent",
+            "transform": "float"
+          },
+          "orders": {
+            "selector": ".col-orders_count",
+            "transform": "int"
+          },
+          "tax_amount": {
+            "selector": ".col-tax_base_amount_sum",
+            "transform": "money"
+          },
+          "report_from": {
+            "value": "01/01/2020"
+          },
+          "report_to": {
+            "value": "12/31/2029"
+          },
+          "period": {
+            "value": "month"
+          }
+        }
+      },
+      "logical": {
+        "description": "Tax aggregates by report interval."
+      },
+      "entry_keys": [],
+      "navigation_keys": []
+    },
+    "admin_low_stock": {
+      "start_url": "__SHOPPING_ADMIN__/admin/reports/report_product/lowstock/",
+      "columns": [
+        "product_name",
+        "sku",
+        "quantity",
+        "source_code"
+      ],
+      "notes": {
+        "table": "The Low Stock report lists products below their notify-for-quantity threshold; on this store it lists none, so read stock levels from admin_products.quantity.",
+        "columns": {
+          "quantity": {
+            "description": "Current low-stock quantity."
+          }
+        }
+      },
+      "endpoint_read": {
+        "url": {
+          "source": "fixed",
+          "fixed": "/admin/reports/report_product/lowstock/?limit=200&filter=",
+          "landing": "/admin/reports/report_product/lowstock/"
+        },
+        "param_bindings": [],
+        "access_keys": [],
+        "row_selector": "#gridLowstock_table tbody tr:not(.data-grid-tr-no-data)",
+        "fields": {
+          "product_name": {
+            "selector": ".col-name"
+          },
+          "sku": {
+            "selector": ".col-sku"
+          },
+          "quantity": {
+            "selector": ".col-qty",
+            "transform": "float"
+          },
+          "source_code": {
+            "selector": ".col-sourceCode"
+          }
+        }
+      },
+      "logical": {
+        "description": "Products included in the low-stock report."
+      },
+      "entry_keys": [],
+      "navigation_keys": []
+    },
+    "admin_product_sales": {
+      "start_url": "__SHOPPING_ADMIN__/admin/reports/report_product/sold/",
+      "columns": [
+        "period",
+        "report_from",
+        "report_to",
+        "interval",
+        "product_name",
+        "sku",
+        "ordered_quantity"
+      ],
+      "notes": {
+        "columns": {
+          "product_name": {
+            "description": "product_name is the product's name without its options, for example 'Atlas Fitness Tank'; one row per ordered SKU, so a name can repeat."
+          },
+          "sku": {
+            "description": "sku is the ordered SKU, options included, for example 'MT11-L-Blue'. A variant's SKU is its configurable product's SKU followed by the same '-<size>-<color>' its name ends with, so the variant admin_bestsellers names 'Atlas Fitness Tank-L-Blue' is product_name 'Atlas Fitness Tank' with sku 'MT11-L-Blue' here."
+          },
+          "ordered_quantity": {
+            "description": "ordered_quantity is the quantity of the SKU ordered in the period."
+          }
+        }
+      },
+      "endpoint_read": {
+        "access_keys": [
+          "period",
+          "report_from",
+          "report_to"
+        ],
+        "script": {
+          "library": "shopping_admin",
+          "source": [
+            "def products_sold(site, keys):",
+            "    # The Ordered Products report for each (period, from, to): every product ordered in each period.",
+            "    rows = []",
+            "    for key in keys:",
+            "        url = report_url('/admin/reports/report_product/sold/', [",
+            "            ('report_from', report_date(key['report_from'])), ('report_to', report_date(key['report_to'])),",
+            "            ('report_period', report_period(site, key))])",
+            "        fields = {'product_name': ('.col-name', 'text'), 'sku': ('.col-sku', 'text'),",
+            "                  'ordered_quantity': ('.col-ordered_qty', 'int')}",
+            "        for row in period_rows(site.get(url), fields):",
+            "            row.pop('period_rank')",
+            "            rows.append(dict(row, **key_columns(key)))",
+            "    return rows"
+          ]
+        }
+      },
+      "logical": {
+        "description": "Every product ordered in each period of a date range, with quantities (Ordered Products report). It counts every order except canceled ones, whatever the status, pending orders included.",
+        "efficiency_notes": [
+          "Read one period that covers the task's span (period 'year' from its first to its last day) and group the rows locally. Best-selling products come from admin_bestsellers."
+        ]
+      },
+      "row_identity": [],
+      "entry_keys": [
+        "period",
+        "report_from",
+        "report_to"
+      ],
+      "navigation_keys": []
+    },
+    "admin_report_pages": {
+      "start_url": "__SHOPPING_ADMIN__/admin/reports/report_sales/sales/",
+      "columns": [
+        "report",
+        "report_from",
+        "report_to",
+        "report_page_url"
+      ],
+      "notes": {
+        "table": "The reports' figures are read from admin_sales_reports, admin_bestsellers, admin_product_sales, admin_refund_reports and admin_tax_reports.",
+        "columns": {
+          "report": {
+            "description": "report names the report, an access key: 'orders' (Reports > Sales > Orders), 'tax' (Sales > Tax), 'invoiced' (Sales > Invoiced), 'shipping' (Sales > Shipping), 'refunds' (Sales > Refunds), 'coupons' (Sales > Coupons), 'bestsellers' (Products > Bestsellers), 'product_views' (Products > Views) or 'ordered_products' (Products > Ordered)."
+          },
+          "report_from": {
+            "description": "report_from is the range's first day, an access key."
+          },
+          "report_to": {
+            "description": "report_to is the range's last day (inclusive), an access key."
+          },
+          "report_page_url": {
+            "description": "report_page_url is the report's page filtered to the range."
+          }
+        }
+      },
+      "endpoint_read": {
+        "access_keys": [
+          "report",
+          "report_from",
+          "report_to"
+        ],
+        "script": {
+          "library": "shopping_admin",
+          "source": [
+            "REPORTS = {",
+            "    'orders': '/admin/reports/report_sales/sales/',",
+            "    'tax': '/admin/reports/report_sales/tax/',",
+            "    'invoiced': '/admin/reports/report_sales/invoiced/',",
+            "    'shipping': '/admin/reports/report_sales/shipping/',",
+            "    'refunds': '/admin/reports/report_sales/refunded/',",
+            "    'coupons': '/admin/reports/report_sales/coupons/',",
+            "    'bestsellers': '/admin/reports/report_sales/bestsellers/',",
+            "    'product_views': '/admin/reports/report_product/viewed/',",
+            "    'ordered_products': '/admin/reports/report_product/sold/',",
+            "}",
+            "",
+            "",
+            "def report_pages(site, keys):",
+            "    # Each report's page filtered to a date range, as its Refresh button shows it (Show By day).",
+            "    rows = []",
+            "    for key in keys:",
+            "        name = str(key.get('report') or '').strip().lower()",
+            "        site.check(name in REPORTS, f\"report must be one of {sorted(REPORTS)}, got {key.get('report')!r}\")",
+            "        start, end = report_date(key['report_from']), report_date(key['report_to'])",
+            "        if name == 'ordered_products':",
+            "            fields = [('report_from', start), ('report_to', end), ('report_period', 'day')]",
+            "        else:",
+            "            fields = [('period_type', 'day'), ('from', start), ('to', end)]",
+            "        url = site.url(report_url(REPORTS[name], fields))",
+            "        # The page must load: the filter is the report form's own, so it shows the range.",
+            "        site.get(url)",
+            "        rows.append({'report': key['report'], 'report_from': key['report_from'],",
+            "                     'report_to': key['report_to'], 'report_page_url': url})",
+            "    return rows"
+          ]
+        }
+      },
+      "logical": {
+        "description": "The page of a report (sales orders, tax, invoiced, shipping, refunds, coupons, bestsellers, product views, ordered products) filtered to a date range.",
+        "navigation_notes": [
+          "To create, generate or show a report for a date range, select report_page_url from admin_report_pages with the report and the range; the browser ends on that page."
+        ]
+      },
+      "row_identity": [],
+      "entry_keys": [
+        "report",
+        "report_from",
+        "report_to"
+      ],
+      "navigation_keys": [
+        "report_page_url"
+      ]
+    },
+    "admin_cms_pages": {
+      "start_url": "__SHOPPING_ADMIN__/admin/cms/page/",
+      "columns": [
+        "cms_page_url",
+        "page_id",
+        "title",
+        "identifier",
+        "content_heading",
+        "is_active"
+      ],
+      "notes": {
+        "columns": {
+          "cms_page_url": {
+            "description": "CMS page edit URL; access key and write target."
+          },
+          "title": {
+            "description": "CMS page title shown in the grid."
+          },
+          "identifier": {
+            "description": "URL identifier such as home or 404-not-found."
+          }
+        }
+      },
+      "endpoint_read": {
+        "url": {
+          "source": "fixed",
+          "fixed": "/admin/mui/index/render/?namespace=cms_page_listing&filters%5Bplaceholder%5D=true&paging%5BpageSize%5D=20&paging%5Bcurrent%5D=1&search=&keywordUpdated=false&sorting%5Bfield%5D=title&sorting%5Bdirection%5D=asc&isAjax=true",
+          "landing": "/admin/cms/page/"
+        },
+        "pagination": {
+          "page_param": "paging[current]",
+          "limit_param": "paging[pageSize]",
+          "max_page_size": 20,
+          "short_page_ends": true
+        },
+        "param_bindings": [],
+        "json_records": {
+          "embedded_items": true
+        },
+        "access_keys": [
+          "cms_page_url"
+        ],
+        "fields": {
+          "cms_page_url": {
+            "json_key": "actions.edit.href"
+          },
+          "page_id": {
+            "json_key": "page_id",
+            "transform": "int"
+          },
+          "title": {
+            "json_key": "title"
+          },
+          "identifier": {
+            "json_key": "identifier"
+          },
+          "content_heading": {
+            "json_key": "content_heading"
+          },
+          "is_active": {
+            "json_key": "is_active"
+          }
+        }
+      },
+      "update": {
+        "columns": [
+          "title",
+          "content_heading",
+          "identifier",
+          "is_active"
+        ],
+        "start_url": "{cms_page_url}",
+        "goal": "On the CMS page editor, set the given fields and click Save, keeping the content.",
+        "script": {
+          "library": "shopping_admin",
+          "source": [
+            "ACTIVE = {'1': '1', 'enabled': '1', 'active': '1', 'yes': '1', '0': '0', 'disabled': '0', 'inactive': '0', 'no': '0'}",
+            "",
+            "",
+            "def update_cms_pages(site, rows):",
+            "    # Save each CMS page through its edit form as its Save does: every field, with the given ones",
+            "    # changed (the save replaces the page's data with the posted fields).",
+            "    for row in rows:",
+            "        url = row['cms_page_url']",
+            "        page = site.get(url)",
+            "        data, submit = form_data(page, 'cms_page_form')",
+            "        site.check(submit and data.get('page_id'), 'the page form has no save URL or page id')",
+            "        expect = {}",
+            "        for column in ('title', 'content_heading', 'identifier'):",
+            "            if row.new.get(column) is not None:",
+            "                data[column] = expect[column] = str(row.new[column])",
+            "        if row.new.get('is_active') is not None:",
+            "            value = ACTIVE.get(normalize_text(row.new['is_active']).casefold())",
+            "            site.check(value is not None, \"is_active is 'Enabled' or 'Disabled'\")",
+            "            data['is_active'] = expect['is_active'] = value",
+            "        site.check(expect, 'no page field is given')",
+            "        fields = form_fields(data, admin_form_key(page))",
+            "        fields['back'] = 'edit'",
+            "        site.post(submit, rows=row, form=fields)",
+            "        saved, _ = form_data(site.get(url), 'cms_page_form')",
+            "        for column, value in expect.items():",
+            "            site.check(normalize_text(saved.get(column)) == normalize_text(value), f'the saved {column} is {saved.get(column)!r}')",
+            "        site.confirm(row, landing_url=url)"
+          ]
+        },
+        "endpoint_binding": {
+          "method": "POST",
+          "source_url": "{cms_page_url}",
+          "instructions": "Post the whole cms_page_form data source with the changed fields; the save replaces the page's data with the posted fields."
+        }
+      },
+      "logical": {
+        "description": "Store content pages and their editable metadata."
+      },
+      "entry_keys": [],
+      "navigation_keys": [
+        "cms_page_url"
+      ]
+    },
+    "admin_themes": {
+      "start_url": "__SHOPPING_ADMIN__/admin/admin/system_design_theme/",
+      "columns": [
+        "theme_page_url",
+        "theme_id",
+        "theme_title",
+        "theme_path",
+        "parent_theme_title"
+      ],
+      "notes": {
+        "columns": {
+          "theme_page_url": {
+            "description": "theme_page_url is the theme's page in the admin, with its preview image; it is the page to show for a task that asks to preview or view a theme."
+          },
+          "theme_id": {
+            "description": "theme_id is the theme's ID."
+          },
+          "theme_title": {
+            "description": "theme_title is the theme's name as the grid shows it."
+          },
+          "theme_path": {
+            "description": "theme_path is the theme's code path, for example 'Vendor/theme'."
+          },
+          "parent_theme_title": {
+            "description": "parent_theme_title is the theme it inherits from; NULL for none."
+          }
+        }
+      },
+      "endpoint_read": {
+        "url": {
+          "source": "fixed",
+          "fixed": "/admin/mui/index/render/?namespace=design_theme_listing&filters%5Bplaceholder%5D=true&paging%5BpageSize%5D=20&paging%5Bcurrent%5D=1&isAjax=true",
+          "landing": "/admin/admin/system_design_theme/"
+        },
+        "param_bindings": [],
+        "json_records": {
+          "embedded_items": true
+        },
+        "access_keys": [
+          "theme_page_url"
+        ],
+        "fields": {
+          "theme_page_url": {
+            "json_key": "actions.view.href"
+          },
+          "theme_id": {
+            "json_key": "theme_id",
+            "transform": "int"
+          },
+          "theme_title": {
+            "json_key": "theme_title"
+          },
+          "theme_path": {
+            "json_key": "theme_path"
+          },
+          "parent_theme_title": {
+            "json_key": "parent_theme_title"
+          }
+        }
+      },
+      "logical": {
+        "description": "The store's themes, with the page that previews each."
+      },
+      "row_identity": [
+        "theme_page_url"
+      ],
+      "entry_keys": [],
+      "navigation_keys": [
+        "theme_page_url"
+      ]
+    },
+    "admin_price_rules": {
+      "start_url": "__SHOPPING_ADMIN__/admin/sales_rule/promo_quote/",
+      "columns": [
+        "rule_page_url",
+        "rule_id",
+        "name",
+        "coupon_code",
+        "is_active",
+        "website",
+        "sort_order"
+      ],
+      "notes": {
+        "columns": {
+          "rule_page_url": {
+            "description": "Cart price rule edit URL (row title attribute)."
+          },
+          "name": {
+            "description": "Rule name shown in the grid."
+          },
+          "sort_order": {
+            "description": "sort_order is the rule's priority order."
+          }
+        }
+      },
+      "endpoint_read": {
+        "url": {
+          "source": "fixed",
+          "fixed": "/admin/sales_rule/promo_quote/?filter=",
+          "landing": "/admin/sales_rule/promo_quote/"
+        },
+        "pagination": {
+          "page_param": "page",
+          "limit_param": "limit",
+          "max_page_size": 200,
+          "short_page_ends": true
+        },
+        "param_bindings": [],
+        "access_keys": [
+          "rule_page_url"
+        ],
+        "row_selector": "tbody tr[title]",
+        "fields": {
+          "rule_page_url": {
+            "attr": "title"
+          },
+          "rule_id": {
+            "selector": ".col-rule_id",
+            "transform": "int"
+          },
+          "name": {
+            "selector": ".col-name"
+          },
+          "coupon_code": {
+            "selector": ".col-coupon_code"
+          },
+          "is_active": {
+            "selector": ".col-is_active"
+          },
+          "website": {
+            "selector": ".col-rule_website"
+          },
+          "sort_order": {
+            "selector": ".col-sort_order",
+            "transform": "int"
+          }
+        }
+      },
+      "insert": {
+        "columns": [
+          "name",
+          "description",
+          "is_active",
+          "discount_amount",
+          "apply",
+          "website",
+          "customer_group"
+        ],
+        "start_url": "__SHOPPING_ADMIN__/admin/sales_rule/promo_quote/new/",
+        "goal": "Create a cart price rule on the New Cart Price Rule page: fill 'Rule Name' exactly and 'Description' when given; leave 'Active' = Yes for launchable rules (the task may say draft: keep filling but do not delete anything); in the Actions section set 'Apply' and 'Discount Amount' to express the given discount (e.g. 20 percent off = Apply 'Percent of product price discount' with Discount Amount 20; $10 off checkout = 'Fixed amount discount for whole cart' with amount 10). If Websites/Customer Groups multi-selects are present, select 'Main Website' and 'All Customer Groups'/'General'. Finish with 'Save' and wait for the success message.",
+        "script": {
+          "library": "shopping_admin",
+          "source": [
+            "ACTIONS = {'percent of product price discount': 'by_percent', 'by_percent': 'by_percent',",
+            "           'fixed amount discount': 'by_fixed', 'by_fixed': 'by_fixed',",
+            "           'fixed amount discount for whole cart': 'cart_fixed', 'cart_fixed': 'cart_fixed',",
+            "           'buy x get y free (discount amount is y)': 'buy_x_get_y', 'buy x get y free': 'buy_x_get_y', 'buy_x_get_y': 'buy_x_get_y'}",
+            "ACTIVE = {'active': '1', '1': '1', 'yes': '1', 'inactive': '0', '0': '0', 'no': '0'}",
+            "",
+            "",
+            "def add_price_rules(site, rows):",
+            "    # Create each cart price rule on the New Cart Price Rule form, as its Save does, and end on the",
+            "    # rule's edit page.",
+            "    for row in rows:",
+            "        new = row.new",
+            "        page = site.get('/admin/sales_rule/promo_quote/new/')",
+            "        data, submit = form_data(page, 'sales_rule_form')",
+            "        site.check(submit, 'the rule form has no save URL')",
+            "        name = normalize_text(new.get('name'))",
+            "        site.check(name, 'the rule has no name')",
+            "        data['name'] = name",
+            "        if new.get('description') is not None:",
+            "            data['description'] = str(new['description'])",
+            "        data['is_active'] = ACTIVE.get(normalize_text(new.get('is_active') or 'Active').casefold())",
+            "        site.check(data['is_active'] is not None, \"is_active is 'Active' or 'Inactive'\")",
+            "        sites = [part for part in re.split(r'[;,]', str(new.get('website') or 'Main Website')) if part.strip()]",
+            "        data['website_ids'] = [option_value(field_options(page, 'sales_rule_form', 'website_ids'), part, 'website') for part in sites]",
+            "        groups = [part for part in re.split(r'[;,]', str(new.get('customer_group') or '')) if part.strip()]",
+            "        site.check(groups, 'the rule names its customer groups')",
+            "        data['customer_group_ids'] = [option_value(field_options(page, 'sales_rule_form', 'customer_group_ids'), part, 'customer group')",
+            "                                      for part in groups]",
+            "        action = ACTIONS.get(normalize_text(new.get('apply') or '').casefold())",
+            "        site.check(action, f\"apply is one of {sorted(set(ACTIONS.values()))}\")",
+            "        site.check(new.get('discount_amount') is not None and float(new['discount_amount']) >= 0, 'the discount amount is given')",
+            "        data['simple_action'] = action",
+            "        data['discount_amount'] = qty_text(new['discount_amount'])",
+            "        data.setdefault('coupon_type', '1')",
+            "        fields = form_fields(data, admin_form_key(page))",
+            "        fields['back'] = 'edit'",
+            "        saved_page = site.post(submit, rows=row, form=fields)",
+            "        match = re.search(r'/promo_quote/edit/id/(\\d+)', saved_page.url)",
+            "        site.check(match, 'the save did not open the new rule (the form reported an error)')",
+            "        url = f'/admin/sales_rule/promo_quote/edit/id/{match.group(1)}/'",
+            "        saved, _ = form_data(site.get(url), 'sales_rule_form')",
+            "        site.check(normalize_text(saved.get('name')) == name and saved.get('simple_action') == action, 'the saved rule differs')",
+            "        site.confirm(row, landing_url=url, returned={'rule_id': int(match.group(1)), 'rule_page_url': site.url(url)},",
+            "                     evidence='Created. Save and Continue Edit leaves the browser on the new rule\\'s edit page '",
+            "                              '(landing_url), which shows the rule as saved.')"
+          ]
+        },
+        "endpoint_binding": {
+          "method": "POST",
+          "source_url": "__SHOPPING_ADMIN__/admin/sales_rule/promo_quote/new/",
+          "action_regex": "(https?://[^\\\"']+/admin/sales_rule/promo_quote/save/[^\\\"']*)",
+          "include_hidden_page": true,
+          "payload": {
+            "name": "$value:name",
+            "description": "$value:description",
+            "discount_amount": "$value:discount_amount",
+            "simple_action": "$value:apply"
+          },
+          "navigate_after": true,
+          "verification_hints": {
+            "status_codes": [
+              200,
+              302
+            ]
+          }
+        }
+      },
+      "logical": {
+        "description": "Store price-rule definitions and conditions.",
+        "operations": {
+          "insert": "INSERT creates a cart price rule and ends on its edit page: name, description, is_active ('Active' or 'Inactive'), website ('Main Website'), customer_group (comma-separated groups: 'NOT LOGGED IN' are guest shoppers without an account; 'General', 'Wholesale' and 'Retailer' are the groups of account holders), apply ('Percent of product price discount' for N% off products, 'Fixed amount discount' for $N off each product, 'Fixed amount discount for whole cart' for $N off the cart, 'Buy X get Y free') and discount_amount (the number, e.g. 20 for 20% or $20)."
+        }
+      },
+      "entry_keys": [],
+      "navigation_keys": [
+        "rule_page_url"
+      ]
+    }
+  },
+  "script_libraries": {
+    "shopping_admin": [
+      "import base64",
+      "from datetime import date, datetime",
+      "from urllib.parse import quote",
+      "",
+      "PERIODS = ('day', 'month', 'year')",
+      "",
+      "",
+      "def report_date(value):",
+      "    # A DATE key as the report form's MM/DD/YYYY.",
+      "    if isinstance(value, datetime):",
+      "        value = value.date()",
+      "    if not isinstance(value, date):",
+      "        value = date.fromisoformat(str(value).strip()[:10])",
+      "    return value.strftime('%m/%d/%Y')",
+      "",
+      "",
+      "def report_url(path, fields):",
+      "    # A report grid's URL: its filter form's fields, URL-encoded and then base64, as Refresh sends them.",
+      "    text = '&'.join(f'{name}={quote(str(value), safe=\"\")}' for name, value in fields)",
+      "    return f\"{path}?filter={quote(base64.b64encode(text.encode()).decode(), safe='')}\"",
+      "",
+      "",
+      "def report_period(site, key):",
+      "    period = str(key.get('period') or '').strip().lower()",
+      "    site.check(period in PERIODS, f\"period must be one of {PERIODS}, got {key.get('period')!r}\")",
+      "    return period",
+      "",
+      "",
+      "def _number(text, integer):",
+      "    text = (text or '').replace('$', '').replace(',', '').strip()",
+      "    if not text:",
+      "        return None",
+      "    return int(float(text)) if integer else float(text)",
+      "",
+      "",
+      "def period_rows(page, fields):",
+      "    # Grid rows with their period label and position in the period: a period's first row holds",
+      "    # the label in a cell spanning the period's rows. fields maps column -> (selector, text|int|money).",
+      "    rows, label, position = [], None, 0",
+      "    for tr in page.soup.select('tbody tr'):",
+      "        cell = tr.select_one('td.col-period')",
+      "        if cell is not None:",
+      "            label, position = normalize_text(cell.get_text(' ')), 0",
+      "        values = {}",
+      "        for column, (selector, kind) in fields.items():",
+      "            node = tr.select_one(selector)",
+      "            text = normalize_text(node.get_text(' ')) if node is not None else None",
+      "            values[column] = text if kind == 'text' else _number(text, kind == 'int')",
+      "        if all(value is None for value in values.values()):",
+      "            continue",
+      "        position += 1",
+      "        rows.append(dict(values, interval=label, period_rank=position))",
+      "    return rows",
+      "",
+      "",
+      "def key_columns(key):",
+      "    return {'period': key['period'], 'report_from': key['report_from'], 'report_to': key['report_to']}",
+      "",
+      "",
+      "# Admin forms: a form's data as its Save button posts it.",
+      "import json",
+      "import re",
+      "",
+      "",
+      "def admin_form_key(page):",
+      "    # The admin session's form key, which every admin POST carries.",
+      "    text = page.response.text",
+      "    match = re.search(r\"FORM_KEY\\s*=\\s*'([^']+)'\", text) or re.search(r'name=\"form_key\"[^>]*value=\"([^\"]+)\"', text)",
+      "    if match is None:",
+      "        raise ScriptFailed(f'no form key on {page.url}')",
+      "    return match.group(1)",
+      "",
+      "",
+      "def ui_components(page, name):",
+      "    # A UI component's children (a form or a listing), from the page's init JSON.",
+      "    for script in page.soup.select('script[type=\"text/x-magento-init\"]'):",
+      "        text = script.string or ''",
+      "        if f'\"{name}\"' not in text:",
+      "            continue",
+      "        try:",
+      "            components = json.loads(text)['*']['Magento_Ui/js/core/app']['components']",
+      "        except (ValueError, KeyError, TypeError):",
+      "            continue",
+      "        if name in components:",
+      "            return components[name].get('children') or {}",
+      "    raise ScriptFailed(f'the {name} component is not on {page.url}')",
+      "",
+      "",
+      "def ui_form(page, name):",
+      "    # A UI form's component tree and its data source's config.",
+      "    children = ui_components(page, name)",
+      "    source = next((child for key, child in children.items() if key.endswith('_data_source')), None)",
+      "    if name not in children or source is None:",
+      "        raise ScriptFailed(f'the {name} form is not on {page.url}')",
+      "    return children[name], source.get('config') or {}",
+      "",
+      "",
+      "def _is_field(node):",
+      "    config = node.get('config') or {}",
+      "    return config.get('componentType') == 'field' or str(node.get('type') or '').startswith('form.')",
+      "",
+      "",
+      "def form_data(page, name):",
+      "    # The form's values as its Save posts them, and the submit URL: the data source's values plus",
+      "    # each field's own initial value (or default) where the data has none, as the browser fills them.",
+      "    form, source = ui_form(page, name)",
+      "    data = json.loads(json.dumps(source.get('data') or {}))",
+      "    _fill_initial(form, (), data)",
+      "    return data, source.get('submit_url')",
+      "",
+      "",
+      "def _fill_initial(node, scope, data):",
+      "    config = node.get('config') or {}",
+      "    if config.get('componentType') == 'dynamicRows' or node.get('type') == 'dynamicRows':",
+      "        return",
+      "    if node.get('dataScope'):",
+      "        scope = scope + tuple(str(node['dataScope']).split('.'))",
+      "    path = scope[1:] if scope[:1] == ('data',) else scope",
+      "    if _is_field(node) and path:",
+      "        value = config['value'] if 'value' in config else config.get('default')",
+      "        if value is None and config.get('formElement') in ('input', 'textarea', 'date', 'wysiwyg'):",
+      "            # A text field starts empty in the browser and is posted as such.",
+      "            value = ''",
+      "        elif value is None and config.get('component') == 'Magento_Ui/js/form/element/select':",
+      "            # A plain select starts on its caption (empty), or else on its first option.",
+      "            options = [option for option in config.get('options') or [] if 'value' in option]",
+      "            value = '' if config.get('caption') or not options else options[0]['value']",
+      "        target = data",
+      "        for part in path[:-1]:",
+      "            target = target.setdefault(part, {}) if isinstance(target, dict) else None",
+      "        if value is not None and isinstance(target, dict) and target.get(path[-1]) is None:",
+      "            target[path[-1]] = value",
+      "    for child in (node.get('children') or {}).values():",
+      "        _fill_initial(child, scope, data)",
+      "",
+      "",
+      "def form_field(page, name, field):",
+      "    # One field's component in a UI form (its options, label), searched by name.",
+      "    form, _ = ui_form(page, name)",
+      "    stack = [form]",
+      "    while stack:",
+      "        node = stack.pop()",
+      "        children = node.get('children') or {}",
+      "        if field in children and _is_field(children[field]):",
+      "            return children[field]",
+      "        stack.extend(children.values())",
+      "    return None",
+      "",
+      "",
+      "def field_options(page, name, field):",
+      "    node = form_field(page, name, field)",
+      "    return ((node or {}).get('config') or {}).get('options') or []",
+      "",
+      "",
+      "def form_fields(data, form_key):",
+      "    # The POST fields: nested values as name[key][...] like the form's serializer, with the",
+      "    # configurable matrix serialized as the product form sends it.",
+      "    fields = {'form_key': form_key}",
+      "",
+      "    def add(name, value):",
+      "        if isinstance(value, dict):",
+      "            for key, item in value.items():",
+      "                add(f'{name}[{key}]', item)",
+      "        elif isinstance(value, list):",
+      "            for index, item in enumerate(value):",
+      "                add(f'{name}[{index}]', item)",
+      "        else:",
+      "            fields[name] = '' if value is None else '1' if value is True else '0' if value is False else str(value)",
+      "",
+      "    for key, value in data.items():",
+      "        if key == 'configurable-matrix':",
+      "            fields['configurable-matrix-serialized'] = json.dumps(value)",
+      "            fields['associated_product_ids_serialized'] = json.dumps([row['id'] for row in value if row.get('id')])",
+      "        else:",
+      "            add(key, value)",
+      "    return fields",
+      "",
+      "",
+      "def option_value(options, label, what):",
+      "    # The option whose label (or value) is the given one, case and spacing ignored.",
+      "    wanted = normalize_text(label).casefold()",
+      "    for option in options or []:",
+      "        if wanted in (normalize_text(option.get('label')).casefold(), str(option.get('value')).casefold()):",
+      "            return str(option['value'])",
+      "    labels = [option.get('label') for option in options or [] if str(option.get('value') or '').strip()]",
+      "    raise ScriptFailed(f'no {what} is named {label!r}; the {what}s are {labels}')",
+      "",
+      "",
+      "def money_text(value):",
+      "    return f\"{float(str(value).replace('$', '').replace(',', '')):.2f}\"",
+      "",
+      "",
+      "def qty_text(value):",
+      "    number = float(value)",
+      "    return str(int(number)) if number.is_integer() else str(number)",
+      "",
+      "",
+      "def us_address(site, text):",
+      "    # 'street[, line 2], city, state, ZIP' as its parts (state as a code or a name).",
+      "    parts = [part.strip() for part in str(text or '').split(',') if part.strip()]",
+      "    if parts and parts[-1].casefold() in ('usa', 'us', 'united states'):",
+      "        parts = parts[:-1]",
+      "    site.check(len(parts) in (4, 5) and re.fullmatch(r'[0-9]{5}(-[0-9]{4})?', parts[-1]),",
+      "               \"the address is not 'street[, line 2], city, state, ZIP'\")",
+      "    return {'street': parts[:-3], 'city': parts[-3], 'state': parts[-2], 'postcode': parts[-1]}",
+      "",
+      "",
+      "def orders_grid(site):",
+      "    # The Orders grid page, its bookmarks config, its status options and the applied status code.",
+      "    page = site.get('/admin/sales/order/')",
+      "    listing = ui_components(page, 'sales_order_grid')['sales_order_grid']['children']",
+      "    bookmarks = listing['listing_top']['children']['bookmarks']['config']",
+      "    options = listing['sales_order_columns']['children']['status']['config'].get('options') or []",
+      "    applied = ((bookmarks.get('current') or {}).get('filters') or {}).get('applied') or {}",
+      "    return page, bookmarks, options, applied.get('status')",
+      "",
+      "",
+      "def page_regions(page, country):",
+      "    # The regions the page's address form offers for a country: {id: {'code', 'name'}}.",
+      "    text = page.response.text",
+      "    marker = f'\"{country}\":{{\"'",
+      "    start = text.find(marker)",
+      "    if start < 0:",
+      "        return {}",
+      "    regions, _ = json.JSONDecoder().raw_decode(text, start + len(country) + 3)",
+      "    return regions",
+      "",
+      "",
+      "def review_id(site, url):",
+      "    # A review's id, from its edit page URL (/admin/review/product/edit/id/<id>/).",
+      "    match = re.search(r'/review/product/edit/id/(\\d+)', str(url or ''))",
+      "    site.check(match, f'{url!r} is not a review edit page')",
+      "    return match.group(1)",
+      "",
+      "",
+      "def review_mass_action(page, item):",
+      "    # The review grid's mass action URL ('delete' or 'update_status'), as its Actions menu lists it.",
+      "    match = re.search(r'massactionJsObject\\.setItems\\((\\{.*?\\})\\);', page.response.text, re.S)",
+      "    url = ((json.loads(match.group(1)) if match else {}).get(item) or {}).get('url')",
+      "    if not url:",
+      "        raise ScriptFailed(f'the review grid has no {item!r} mass action')",
+      "    return url",
+      "",
+      "",
+      "def review_grid(site):",
+      "    # Every review the grid lists, as {review id: status label}, 200 a page in review id order (many",
+      "    # reviews share a date, the default order, so its pages can repeat one review and skip another),",
+      "    # until the grid's own count is reached. The grid keeps its sort and page in the admin session:",
+      "    # its default view is restored at the end.",
+      "    listed, number = {}, 1",
+      "    while True:",
+      "        page = site.get('/admin/review/product/index/', params={",
+      "            'filter': '', 'limit': 200, 'page': number, 'sort': 'review_id', 'dir': 'asc'})",
+      "        total = int(page.text('#reviewGrid-total-count').replace(',', ''))",
+      "        before = len(listed)",
+      "        for row in site.rows(page, 'admin_reviews'):",
+      "            listed[review_id(site, row.get('review_page_url'))] = normalize_text(row.get('status'))",
+      "        if len(listed) >= total or len(listed) == before:",
+      "            break",
+      "        number += 1",
+      "    site.get('/admin/review/product/index/', params={'filter': '', 'limit': 20, 'page': 1, 'sort': 'created_at', 'dir': 'desc'})",
+      "    if len(listed) < total:",
+      "        raise ScriptFailed(f'the review grid lists {len(listed)} of its {total} reviews')",
+      "    return listed"
+    ]
+  }
+}

@@ -1,0 +1,7 @@
+name: wikipedia
+url: ${WIKIPEDIA}
+table_spec: table_specs/wikipedia_config.json
+table_prefix: wiki_
+read_only: true
+survey_places: >-
+  the landing page, the search and its result pages, and article pages with their sections, tables and links

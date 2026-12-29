@@ -1,0 +1,31 @@
+SQLAct
+Copyright (c) 2026 Renjie Liu
+
+SQLAct is released under the MIT License (see LICENSE). The files listed below
+come from other projects, or are based on them, and stay under those projects'
+licenses.
+
+Apache License 2.0 (LICENSES/Apache-2.0.txt)
+
+  WebArena     https://github.com/web-arena-x/webarena
+  AgentOccam   https://github.com/amazon-science/AgentOccam
+               Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+  AutoWebGLM   https://github.com/THUDM/AutoWebGLM
+  WebChoreArena  https://github.com/WebChoreArena/WebChoreArena
+
+  browser_env/                             WebArena, as changed by AutoWebGLM and
+                                           AgentOccam. Modified for SQLAct:
+                                           actions.py, env_config.py, envs.py,
+                                           processors.py, utils.py. The other files
+                                           are unchanged copies.
+  browser_env/html_tools/,                 AutoWebGLM, unchanged copies.
+  browser_env/scripts/
+  evaluation_harness/evaluators.py,        WebArena and AgentOccam, modified for
+  evaluation_harness/helper_functions.py   SQLAct.
+  evaluation_harness/__init__.py           WebArena, unchanged copy.
+  sqlact/env.py, sqlact/obs_opt.py         AgentOccam, modified for SQLAct.
+  task_configs/webarena/test.raw.json      Tasks of WebArena, unchanged copy.
+  task_configs/webchorearena/test.raw.json Tasks of WebChoreArena, its five files
+                                           joined into one.
+  tests/fixtures/shopping/                 Pages of WebArena's Shopping site, shortened
+                                           for the tests.

@@ -1,0 +1,2014 @@
+{
+  "base_url": "__SHOPPING__",
+  "user_context": "The browser session is logged in as Emma Lopez. User-specific tables such as orders, order_product, wishlist, and shopping_cart are scoped to this logged-in session unless the schema says otherwise.",
+  "site_notes": "These tables are the extracted schema of a shopping website called One Stop Market from a logged-in user perspective. User-related tables such as orders, order_product, wishlist, and shopping_cart are only for the logged-in user, while product-related tables such as products, product_details, and product_review are for all users.\nInserting into orders is the only way to create an order, so a purchase is two writes as separate statements: first INSERT each product into shopping_cart, then INSERT INTO orders with rows read FROM shopping_cart.\nTo act on a purchased item elsewhere (for example reviewing it), find its catalog product by SKU: products.SKU = order_product.SKU. Order-line titles may include variant, packaging, or display details that are not byte-for-byte equal to the catalog title; do not match purchased items to products by exact name.\nCategory references that are fuzzy or approximate must be resolved through the categories table first.\nShipping is a flat rate of $5 per purchased unit, included in each order's grand_total (grand_total = sum of line total_price + $5 x total quantity). Discounts or refunds the user reports receiving outside the website are not in the order data.",
+  "schema": "CREATE TABLE categories (\n    page_url TEXT PRIMARY KEY,\n    name TEXT,\n    full_path TEXT,\n    depth INTEGER\n);\n\nCREATE TABLE category_sizes (\n    page_url TEXT REFERENCES categories(page_url),\n    product_count INTEGER\n);\n\nCREATE TABLE products (\n    page_url TEXT PRIMARY KEY,\n    review_page_url TEXT UNIQUE,\n    name TEXT UNIQUE,\n    category TEXT,\n    stars DOUBLE,\n    review_count INTEGER,\n    price DOUBLE,\n    SKU TEXT UNIQUE\n);\n\nCREATE TABLE listing_products (\n    listing_url TEXT,\n    page_url TEXT REFERENCES products(page_url),\n    review_page_url TEXT REFERENCES products(review_page_url),\n    name TEXT,\n    stars DOUBLE,\n    review_count INTEGER,\n    price DOUBLE,\n    SKU TEXT\n);\n\nCREATE TABLE product_categories (\n    SKU TEXT REFERENCES products(SKU),\n    category TEXT,\n    subcategory TEXT\n);\n\nCREATE TABLE product_details (\n    page_url TEXT PRIMARY KEY REFERENCES products(page_url),\n    name TEXT,\n    description TEXT,\n    details TEXT,\n    stars DOUBLE,\n    price DOUBLE,\n    SKU TEXT,\n    options TEXT\n);\n\nCREATE TABLE users (\n    name TEXT PRIMARY KEY,\n    shipping_address TEXT,\n    billing_address TEXT\n);\n\nCREATE TABLE product_review (\n    review_page_url TEXT REFERENCES products(review_page_url),\n    review_id INTEGER,\n    reviewer_name TEXT REFERENCES users(name),\n    rating INTEGER,\n    content TEXT,\n    summary TEXT\n);\n\nCREATE TABLE orders (\n    page_url TEXT PRIMARY KEY,\n    order_product_page_url TEXT UNIQUE,\n    order_number TEXT UNIQUE,\n    date DATETIME DEFAULT CURRENT_TIMESTAMP,\n    grand_total DOUBLE,\n    status TEXT CHECK(status IN ('Pending', 'Complete', 'Canceled', 'Processing'))\n);\n\nCREATE TABLE order_details (\n    page_url TEXT REFERENCES orders(page_url),\n    order_number TEXT REFERENCES orders(order_number),\n    subtotal DOUBLE,\n    shipping_fee DOUBLE,\n    grand_total DOUBLE,\n    shipping_address TEXT,\n    billing_address TEXT,\n    shipping_method TEXT,\n    payment_method TEXT\n);\n\nCREATE TABLE order_product (\n    order_product_page_url TEXT REFERENCES orders(order_product_page_url),\n    order_number TEXT REFERENCES orders(order_number),\n    product_name TEXT REFERENCES products(name),\n    SKU TEXT REFERENCES products(SKU),\n    unit_price DOUBLE,\n    quantity INTEGER,\n    total_price DOUBLE,\n    options TEXT\n);\n\nCREATE TABLE wishlist (\n    page_url TEXT REFERENCES products(page_url),\n    product_name TEXT REFERENCES products(name),\n    quantity INTEGER,\n    unit_price DOUBLE\n);\n\nCREATE TABLE shopping_cart (\n    page_url TEXT REFERENCES products(page_url),\n    product_name TEXT REFERENCES products(name),\n    quantity INTEGER,\n    unit_price DOUBLE,\n    total_price DOUBLE,\n    options TEXT\n);\n\nCREATE TABLE contact_messages (\n    name TEXT,\n    email TEXT,\n    telephone TEXT,\n    comment TEXT\n);\n\nCREATE TABLE newsletter_subscriptions (\n    status TEXT\n);\n",
+  "script_libraries": {
+    "shopping": [
+      "# Helpers shared by the Shopping (Magento storefront) write scripts.",
+      "import html",
+      "import json",
+      "",
+      "CART = '/checkout/cart/'",
+      "REST = {'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json'}",
+      "",
+      "",
+      "def _form_key(site, page):",
+      "    # The client form_key cookie (the frontend swaps cached form keys for it), else the page's own.",
+      "    return site.cookie('form_key') or page.attr('input[name=form_key]', 'value')",
+      "",
+      "",
+      "def _messages(site):",
+      "    # The text of the site's pending flash messages (the mage-messages cookie).",
+      "    raw = site.cookie('mage-messages')",
+      "    try:",
+      "        texts = [str(message.get('text', '')) for message in json.loads(raw)]",
+      "    except (ValueError, TypeError, AttributeError):",
+      "        texts = [raw]",
+      "    return normalize_text(html.unescape(' '.join(texts)))",
+      "",
+      "",
+      "def _whole(value):",
+      "    # A whole number given as int, float, decimal or text; None otherwise.",
+      "    try:",
+      "        number = float(value)",
+      "    except (TypeError, ValueError):",
+      "        return None",
+      "    return int(number) if number.is_integer() else None",
+      "",
+      "",
+      "def _same(a, b):",
+      "    return normalize_text(a).casefold() == normalize_text(b).casefold()",
+      "",
+      "",
+      "def _rest(site, path, body=None, **post):",
+      "    # A storefront REST call as the site's own scripts send it; the decoded JSON.",
+      "    if body is None:",
+      "        return site.get(path, headers=REST).json()",
+      "    return site.post(path, json=body, headers=REST, **post).json()"
+    ]
+  },
+  "tables": {
+    "products": {
+      "start_url": "__SHOPPING__/catalogsearch/result/",
+      "columns": [
+        "page_url",
+        "review_page_url",
+        "name",
+        "category",
+        "stars",
+        "review_count",
+        "price",
+        "SKU"
+      ],
+      "notes": {
+        "columns": {
+          "page_url": {
+            "description": "page_url is the canonical absolute product detail URL and primary navigation key."
+          },
+          "review_page_url": {
+            "description": "review_page_url has the same URL value as page_url; it is used to read or write product_review."
+          },
+          "name": {
+            "description": "name is the full attribute-rich product title: it usually already embeds brand and configuration details such as color, size, material, style, count, or capacity. Catalog rows have no separate brand, description, or release_date fields; prefer querying and judging against name, which is usually sufficient for configuration questions. When a title does not state the manufacturer, weight, dimensions, first-availability date or country of origin, product_details.details has them. Choices a product offers as selectable options (for example its sizes) are not in the title; product_details.options lists them. A title usually starts with the product's own brand (sometimes after a short generic phrase and a comma, or as 'Sub-brand by Brand'); a brand named later, after 'for', 'fits', 'fit for', 'compatible with' or 'replacement for', names the device the item is made for, and one after '&', 'with', 'w/' or 'bundled with' names the maker of an included accessory."
+          },
+          "category": {
+            "description": "The exact display name of the selected category, matching categories.name. A selected category name and its source page_url together identify the browsing context. This field identifies a selected category listing; it is NULL on name-only search results, which do not expose category membership. A category's listing holds the items its name describes together with related items such as accessories, parts, cases, covers and bags, so the category alone does not say what kind of item a row is; the title does."
+          },
+          "stars": {
+            "description": "stars is the average customer rating shown on catalog rows. It is the average on the 0-5 scale with two decimals: the site shows a percent, and 93% is 4.65 stars. stars is NULL when the product has no rated review."
+          },
+          "review_count": {
+            "description": "review_count is the number of customer reviews shown next to the rating on catalog rows (e.g. '12 Reviews'). Listings show the rating and this count only for a product with at least one rated review; otherwise both are NULL, even when the product has reviews posted without a star rating."
+          },
+          "price": {
+            "description": "price is the displayed unit price in dollars, and it is the product's only price: no product has a special, sale or crossed-out price, and no category or page lists discounted items (a description that mentions a discount or a list price quotes the seller's text, not a site price)."
+          },
+          "SKU": {
+            "description": "SKU is the product's stock-keeping unit identifier, the same value as order_product.SKU and product_details.SKU for that product."
+          }
+        }
+      },
+      "endpoint_read": {
+        "url": {
+          "source": "fixed",
+          "fixed": "/catalogsearch/result/"
+        },
+        "pagination": {
+          "page_param": "p",
+          "limit_param": "product_list_limit",
+          "max_page_size": 36,
+          "next_selector": "a.action.next, a.next"
+        },
+        "relevance_scan": {
+          "min_pages": 2,
+          "dry_pages": 2,
+          "max_pages": 10
+        },
+        "param_bindings": [
+          {
+            "match": "SKU = '$v'",
+            "param": "q",
+            "value": "$v",
+            "approximate": true,
+            "priority": 3,
+            "default_order": "relevance"
+          },
+          {
+            "match": "name = '$v'",
+            "param": "q",
+            "value": "$v",
+            "approximate": true,
+            "priority": 2,
+            "default_order": "relevance"
+          },
+          {
+            "match": "name ILIKE '%$v%'",
+            "param": "q",
+            "value": "$v",
+            "combine": "concat",
+            "approximate": true,
+            "priority": 0,
+            "default_order": "relevance"
+          },
+          {
+            "match": "name LIKE '%$v%'",
+            "param": "q",
+            "value": "$v",
+            "combine": "concat",
+            "approximate": true,
+            "priority": 0,
+            "default_order": "relevance"
+          },
+          {
+            "match": "semantic_like(name, $kw)",
+            "param": "q",
+            "value": "$kw",
+            "combine": "concat",
+            "approximate": true,
+            "priority": 0,
+            "default_order": "relevance"
+          },
+          {
+            "match": "satisfy(name, $kw)",
+            "param": "q",
+            "value": "$kw",
+            "combine": "concat",
+            "approximate": true,
+            "priority": -1,
+            "default_order": "relevance"
+          },
+          {
+            "match": "category = '$v'",
+            "url": {
+              "via": "nav_index"
+            },
+            "approximate": false
+          },
+          {
+            "match": "price BETWEEN $lo AND $hi",
+            "param": "price",
+            "value": "{lo}-{hi}",
+            "requires_binding": "category",
+            "approximate": true,
+            "interval": {
+              "step": "0.01",
+              "default_lower": "0",
+              "lower": "$lo",
+              "upper": "$hi"
+            }
+          },
+          {
+            "match": "ORDER BY $col $dir",
+            "param": "product_list_order",
+            "values": {
+              "price": "price",
+              "name": "name"
+            },
+            "dir": {
+              "param": "product_list_dir",
+              "values": {
+                "asc": "asc",
+                "desc": "desc"
+              }
+            },
+            "url": {
+              "base": "/catalogsearch/result/index/"
+            },
+            "approximate": false
+          },
+          {
+            "match": "price >= $lo",
+            "param": "price",
+            "value": "{lo}-",
+            "requires_binding": "category",
+            "approximate": true,
+            "interval": {
+              "step": "0.01",
+              "default_lower": "0",
+              "lower": "$lo"
+            }
+          },
+          {
+            "match": "price <= $hi",
+            "param": "price",
+            "value": "0-{hi}",
+            "requires_binding": "category",
+            "approximate": true,
+            "interval": {
+              "step": "0.01",
+              "default_lower": "0",
+              "upper": "$hi"
+            }
+          }
+        ],
+        "access_keys": [
+          "page_url",
+          "review_page_url"
+        ],
+        "row_selector": "li.product.product-item",
+        "fields": {
+          "name": {
+            "selector": "a.product-item-link"
+          },
+          "page_url": {
+            "selector": "a.product-item-link",
+            "attr": "href"
+          },
+          "review_page_url": {
+            "same_as": "page_url"
+          },
+          "price": {
+            "selector": "[data-price-amount]",
+            "attr": "data-price-amount",
+            "transform": "float"
+          },
+          "stars": {
+            "selector": ".rating-result",
+            "attr": "title",
+            "transform": "pct_to_rating",
+            "missing_is_null": true
+          },
+          "review_count": {
+            "selector": ".action.view",
+            "transform": "digits",
+            "missing_is_null": true
+          },
+          "category": {
+            "value": null
+          },
+          "SKU": {
+            "selector": "[data-product-sku]",
+            "attr": "data-product-sku",
+            "missing_is_null": true
+          }
+        },
+        "navigation_source": {
+          "table": "categories",
+          "column": "name",
+          "url_column": "page_url"
+        },
+        "instructions": "A name-only search has no category context; category is explicitly NULL unless an exact selected-category binding supplies it. Literal name constraints (LIKE/ILIKE) and semantic hints are combined into one search query: the website ranks products matching more of the terms first, although it ORs search terms, so every SQL predicate is re-applied locally to the acquired rows. All SQL predicates remain for local replay. The search backend can stop exposing pages before the displayed result count is exhausted; an empty page after a large scan does not establish full coverage. Revise the source using required SQL name constraints when available, or report incomplete acquisition rather than inventing completeness.",
+        "empty_markers": [
+          "div.message.notice",
+          "div.message.info.empty"
+        ]
+      },
+      "logical": {
+        "description": "Product catalog entries. To find the category of known products (for example purchased ones), join product_categories on SKU instead of reading category listings.",
+        "efficiency_notes": [
+          "Broad name/semantic searches and category listings can span hundreds of pages. Search matches are approximate and can include unrelated items; adding words may broaden results because the website ORs search terms.",
+          "Name and semantic searches are read in the site's relevance order until matching rows stop appearing, so a cheapest, best or price-range answer over a search is computed among its relevant results, not the whole catalog. Keep eligibility checks and ORDER BY in SQL; price/name sorting of a search would put unrelated items first.",
+          "The site can sort by price or name, but not by stars or review_count. Keep a requested single-table filter, ORDER BY and LIMIT together in the direct read: a category listing sorted by the leading ORDER BY key stops once enough rows pass the filters.",
+          "For tasks only to search, browse or show a website listing with supported controls, return its destination URL for later navigation instead of acquiring all products. Resolve named categories through categories.page_url. Extract records when their values, evidence, counts, comparisons or an optimum are required.",
+          "Use listing fields to avoid unnecessary per-product detail reads. Combine relevance and required-property judgments over the same text when equivalent, while retaining cheap valid retrieval filters. Missing capacity or other attributes in a title may require product_details evidence; reuse title judgments instead of repeating them."
+        ],
+        "navigation_notes": [
+          "For navigation-only search tasks, use /catalogsearch/result/?q={query} with query URL-encoded; it is a website search input, not an exact product-title condition.",
+          "For a navigation-only search listing sorted by name or price, use /catalogsearch/result/index/?q={query}&product_list_order={sort}&product_list_dir={direction}. URL-encode query; sort is name or price and direction is asc or desc. These relative paths use the navigation base URL. Return the destination as page_url without reading product rows when that website view fulfills the task.",
+          "A category page (categories.page_url) takes view controls in its query string: price={lo}-{hi} lists products with lo <= price < hi (the page shows it as $lo to one cent below $hi), price={lo}- has no upper end, and product_list_order=price or name with product_list_dir=asc or desc sorts the listing; they combine with &, as in {page_url}?price={lo}-{hi}&product_list_order=price&product_list_dir=asc. Return such a URL as page_url when that website view fulfills the task. Such a URL shows a view of the listing: reading the products of a category in a price range is a read of products with category and price conditions, which covers every page of the listing, while listing_products reads only the one page its URL shows."
+        ]
+      },
+      "row_identity": [
+        "page_url"
+      ],
+      "entry_keys": [],
+      "navigation_keys": [
+        "page_url",
+        "review_page_url"
+      ],
+      "candidate_requires_any": [
+        "name",
+        "category",
+        "SKU"
+      ],
+      "column_from": {
+        "category": "categories.name"
+      }
+    },
+    "listing_products": {
+      "start_url": "{listing_url}",
+      "columns": [
+        "listing_url",
+        "page_url",
+        "review_page_url",
+        "name",
+        "stars",
+        "review_count",
+        "price",
+        "SKU"
+      ],
+      "notes": {
+        "table": "Rows come in the page's display order. Columns described elsewhere: page_url, review_page_url, stars, review_count, price, SKU as in products.",
+        "columns": {
+          "listing_url": {
+            "description": "listing_url is the full URL of a listing page (a category page or a search results page), query parameters included, and the table's access key: bind the URL of a page the task shows or refers to (for example the current page) exactly as given."
+          },
+          "name": {
+            "description": "name is the full product title as the listing shows it."
+          }
+        }
+      },
+      "endpoint_read": {
+        "url": {
+          "source": "access_key",
+          "key": "listing_url"
+        },
+        "access_keys": [
+          "listing_url"
+        ],
+        "row_selector": "li.product.product-item",
+        "empty_markers": [
+          "div.message.notice",
+          "div.message.info.empty"
+        ],
+        "fields": {
+          "name": {
+            "selector": "a.product-item-link"
+          },
+          "page_url": {
+            "selector": "a.product-item-link",
+            "attr": "href"
+          },
+          "review_page_url": {
+            "same_as": "page_url"
+          },
+          "price": {
+            "selector": "[data-price-amount]",
+            "attr": "data-price-amount",
+            "transform": "float"
+          },
+          "stars": {
+            "selector": ".rating-result",
+            "attr": "title",
+            "transform": "pct_to_rating",
+            "missing_is_null": true
+          },
+          "review_count": {
+            "selector": ".action.view",
+            "transform": "digits",
+            "missing_is_null": true
+          },
+          "SKU": {
+            "selector": "[data-product-sku]",
+            "attr": "data-product-sku",
+            "missing_is_null": true
+          }
+        }
+      },
+      "logical": {
+        "description": "Products displayed on one listing page given by its URL. To read the products a given listing page shows, bind that page's URL as listing_url instead of finding each displayed product again by name, which can miss products and costs a search per name.",
+        "efficiency_notes": [
+          "One listing_url is one request; its rows are exactly the products that page displays."
+        ]
+      },
+      "row_identity": [
+        "listing_url",
+        "page_url"
+      ],
+      "entry_keys": [
+        "listing_url"
+      ],
+      "navigation_keys": [
+        "page_url",
+        "review_page_url"
+      ]
+    },
+    "product_categories": {
+      "start_url": "__SHOPPING__/catalogsearch/result/",
+      "columns": [
+        "SKU",
+        "category",
+        "subcategory"
+      ],
+      "notes": {
+        "table": "One row per top-level category a product is listed in (almost always one); a SKU the site does not find has one row with NULL category.",
+        "columns": {
+          "SKU": {
+            "description": "SKU is the product's stock-keeping unit, the same value as products.SKU and order_product.SKU, and the table's access key: bind the SKUs to classify, for example SKU IN (SELECT SKU FROM purchased_lines)."
+          },
+          "category": {
+            "description": "category is the product's top-level category, the categories.name of a depth-0 category (for example 'Home & Kitchen')."
+          },
+          "subcategory": {
+            "description": "subcategory is the product's category one level below category, the categories.name of a depth-1 category (for example 'Furniture' under 'Home & Kitchen'); depth-1 names are unique, so subcategory alone identifies it. NULL when the product is listed only at the top level. Deeper categories are not covered; their listings are small enough to read through products. A depth-2 name therefore never matches subcategory: to tell whether a product is in a depth-2 category, read that category's listing through products (category = its name) and match the SKU."
+          }
+        }
+      },
+      "endpoint_read": {
+        "access_keys": [
+          "SKU"
+        ],
+        "script": {
+          "library": "shopping",
+          "source": [
+            "import re",
+            "",
+            "SEARCH = '/catalogsearch/result/'",
+            "# Top-level category ids of the search page's category filter (cat=<id>), used",
+            "# when the filter is hidden; a broad search's filter lists all twelve.",
+            "_TOP_LEVEL = [",
+            "    ('Beauty & Personal Care', '3'), ('Sports & Outdoors', '4'), ('Clothing, Shoes & Jewelry', '5'),",
+            "    ('Home & Kitchen', '6'), ('Office Products', '7'), ('Tools & Home Improvement', '8'),",
+            "    ('Health & Household', '9'), ('Patio, Lawn & Garden', '10'), ('Electronics', '11'),",
+            "    ('Cell Phones & Accessories', '12'), ('Video Games', '13'), ('Grocery & Gourmet Food', '14'),",
+            "]",
+            "",
+            "",
+            "def _batches(skus, limit=120):",
+            "    # The search box keeps about 128 characters of the query: at most 11 SKUs.",
+            "    batch = []",
+            "    for sku in skus:",
+            "        if batch and len(' '.join(batch + [sku])) > limit:",
+            "            yield batch",
+            "            batch = []",
+            "        batch.append(sku)",
+            "    if batch:",
+            "        yield batch",
+            "",
+            "",
+            "def _search(site, query, cat=None):",
+            "    params = {'q': query, 'product_list_limit': 36}",
+            "    if cat:",
+            "        params['cat'] = cat",
+            "    return site.get(SEARCH, params=params)",
+            "",
+            "",
+            "def _skus(site, page):",
+            "    return {row['SKU'] for row in site.rows(page, 'products') if row.get('SKU')}",
+            "",
+            "",
+            "def _filters(page):",
+            "    # The page's category filter as [(name, id)]. Magento hides it when every",
+            "    # result is in one category, since filtering would then change nothing.",
+            "    found = []",
+            "    for link in page.soup.select('#narrow-by-list a[href*=\"cat=\"]'):",
+            "        match = re.search(r'[?&]cat=(\\d+)', link['href'])",
+            "        name = normalize_text(link.find(string=True, recursive=False))",
+            "        if match and name:",
+            "            found.append((name, match.group(1)))",
+            "    return found",
+            "",
+            "",
+            "def _children(site, top):",
+            "    # A top-level category's subcategories, from its own page's category filter.",
+            "    menu = [row for row in site.rows(site.get('/'), 'categories') if row.get('name') == top and row.get('depth') == 0]",
+            "    return _filters(site.get(menu[0]['page_url'])) if menu else []",
+            "",
+            "",
+            "def _split(site, query, members, groups):",
+            "    # {member SKU: group name} over the groups whose filtered search lists it.",
+            "    # groups is the page's own filter, or every candidate when the filter was",
+            "    # hidden (all members in one group, or in none).",
+            "    placed = {}",
+            "    for name, cat in groups:",
+            "        for sku in _skus(site, _search(site, query, cat)) & members:",
+            "            placed.setdefault(sku, name)",
+            "        if placed.keys() >= members:",
+            "            break",
+            "    return placed",
+            "",
+            "",
+            "def categories_of(site, keys):",
+            "    # Each SKU's top-level category and level-2 subcategory, from SKU searches",
+            "    # filtered by category: product and order pages show no category, and a",
+            "    # category's own listing holds thousands of products.",
+            "    skus = sorted({str(key['SKU']) for key in keys if key.get('SKU')})",
+            "    wants_sub = 'subcategory' in site.columns",
+            "    rows, seen = [], set()",
+            "    for batch in _batches(skus):",
+            "        query = ' '.join(batch)",
+            "        page = _search(site, query)",
+            "        listed = _skus(site, page) & set(batch)",
+            "        if not listed:",
+            "            continue",
+            "        shown = _filters(page)",
+            "        # A hidden filter means every listed SKU is in one top-level category.",
+            "        for top, cat in shown or _TOP_LEVEL:",
+            "            inside = _search(site, query, cat)",
+            "            members = _skus(site, inside) & listed",
+            "            if not members:",
+            "                continue",
+            "            subs = _split(site, query, members, _filters(inside) or _children(site, top)) if wants_sub else {}",
+            "            for sku in sorted(members):",
+            "                rows.append({'SKU': sku, 'category': top, 'subcategory': subs.get(sku)})",
+            "                seen.add(sku)",
+            "            if not shown and members == listed:",
+            "                break",
+            "    rows.extend({'SKU': sku, 'category': None, 'subcategory': None} for sku in skus if sku not in seen)",
+            "    return rows"
+          ]
+        }
+      },
+      "logical": {
+        "description": "Each product's top-level category and subcategory, by SKU, for classifying known products (purchases, cart or wishlist items) by category. It cannot list a category's products: a read binds the SKUs to classify, typically SKU IN (SELECT SKU FROM ...) over order_product lines read first.",
+        "efficiency_notes": [
+          "One read classifies many SKUs with a few category-filtered searches (about 11 SKUs per search); bind all the SKUs at once with SKU IN (SELECT ...). Asking only for category, not subcategory, saves the subcategory searches."
+        ]
+      },
+      "row_identity": [
+        "SKU",
+        "category"
+      ],
+      "entry_keys": [
+        "SKU"
+      ],
+      "navigation_keys": []
+    },
+    "product_details": {
+      "start_url": "{page_url}",
+      "columns": [
+        "page_url",
+        "name",
+        "description",
+        "details",
+        "stars",
+        "price",
+        "SKU",
+        "options"
+      ],
+      "notes": {
+        "columns": {
+          "page_url": {
+            "description": "page_url is the canonical product detail URL and the table's access key: an already-supplied current product URL may bind page_url directly; otherwise query products to obtain it."
+          },
+          "name": {
+            "description": "name is the full product title. The detail page has no category field; its selectable options are in options, not in name, and the manufacturer, weight, dimensions, first-availability date and country of origin are in details."
+          },
+          "description": {
+            "description": "description is the description section of the detail page: the 'Product Quick Look' text and the attribute table, which details also holds as label-value pairs. Seller terms such as refund, return, exchange, replacement and warranty periods are written only in this text; details does not carry them."
+          },
+          "details": {
+            "description": "details is the product's attribute table from the detail page as 'Label: Value; ...' pairs, for example 'Item Weight: 9.9 pounds; Manufacturer: Canon; Date First Available: November 18, 2021; Product Dimensions: 18 x 14.6 x 7.6 inches'. Labels vary by product (Manufacturer, Brand, Item Weight, Product or Package Dimensions, Date First Available, Country of Origin, Item model number, ASIN, UPC); details is NULL when the page has no such table. Read one value anchored at the start of a pair, since a label such as 'Is Discontinued By Manufacturer' ends in another label's name: REGEXP_EXTRACT(details, '(?:^|; )Manufacturer: ([^;]+)', 1). Many pages have no Item Weight row; the weight is then the last part of Product Dimensions or Package Dimensions ('Product Dimensions: 18 x 8 x 12 inches; 6 Pounds'), so take the weight as a number followed by Pounds, Ounces, Grams or Kilograms anywhere in details. When details states no weight, the description's text or the title may state it: some products give their weight only in a sentence of the description, and a title can give the weight of each piece or of the contents (a size such as '8 oz', or a pack such as '6 x 12 oz') rather than of the item. The manufacturer named here can differ from the words in the title. Dates in details are written with the full month name, as 'Month D, YYYY'; read one with strptime(value, '%B %d, %Y'), since CAST to DATE returns NULL for this form."
+          },
+          "stars": {
+            "description": "stars is the average customer rating shown on the detail page, on the same 0-5 scale as products.stars."
+          },
+          "SKU": {
+            "description": "SKU is the product's stock-keeping unit identifier shown on the detail page."
+          },
+          "options": {
+            "description": "options lists the product's selectable options from its detail page as text, each option label followed by its choices (for example 'Color Black White Size 7 7.5 8'); NULL when the product has none. Sizes, colors and other choices offered as options appear only here: titles and listings do not show them."
+          }
+        },
+        "table": "Columns described elsewhere: price as in products."
+      },
+      "endpoint_read": {
+        "url": {
+          "source": "access_key",
+          "key": "page_url"
+        },
+        "access_keys": [
+          "page_url"
+        ],
+        "fields": {
+          "name": {
+            "selector": "h1.page-title span"
+          },
+          "SKU": {
+            "selector": "[itemprop=sku]"
+          },
+          "price": {
+            "selector": "[data-price-amount]",
+            "attr": "data-price-amount",
+            "transform": "float"
+          },
+          "stars": {
+            "selector": ".rating-result",
+            "attr": "title",
+            "transform": "pct_to_rating",
+            "missing_is_null": true
+          },
+          "description": {
+            "selector": ".product.attribute.description",
+            "missing_is_null": true
+          },
+          "details": {
+            "selector": "#productDetails_detailBullets_sections1",
+            "pairs": true,
+            "missing_is_null": true
+          },
+          "options": {
+            "selector": "#product-options-wrapper .fieldset",
+            "missing_is_null": true
+          }
+        }
+      },
+      "logical": {
+        "description": "Details of the product identified by page_url, including full description and SKU.",
+        "efficiency_notes": [
+          "Each distinct page_url requires a product-page read and returns one row. Bind supplied URLs directly, or derive a task-relevant URL set before fetching details; avoid opening every search result.",
+          "Read descriptions or SKU only when needed for missing evidence or identity. Do not repeat title judgments already established from products, or treat an omitted title attribute as evidence of failure."
+        ]
+      },
+      "row_identity": [
+        "page_url"
+      ],
+      "entry_keys": [
+        "page_url"
+      ],
+      "navigation_keys": []
+    },
+    "product_review": {
+      "start_url": "{review_page_url}",
+      "columns": [
+        "review_page_url",
+        "reviewer_name",
+        "rating",
+        "content",
+        "summary",
+        "review_id"
+      ],
+      "notes": {
+        "columns": {
+          "review_page_url": {
+            "description": "review_page_url has the same URL value as the corresponding products.page_url, so an already-supplied current product detail URL may bind review_page_url directly, without querying products merely to translate page_url into review_page_url."
+          },
+          "reviewer_name": {
+            "description": "reviewer_name is the reviewer nickname shown on each review."
+          },
+          "rating": {
+            "description": "rating is the integer star rating (1-5) of each review; it is NULL for a review posted without a star rating."
+          },
+          "content": {
+            "description": "content is the detailed review text."
+          },
+          "summary": {
+            "description": "summary is the short review headline."
+          },
+          "review_id": {
+            "description": "review_id is the site's id of the review. The site lists some reviews twice under different ids, and its own review counter counts every listed review. A review posted without a star rating shows no id, so its review_id is NULL."
+          }
+        },
+        "table": "summary and content are both required and nonempty when submitting a new review."
+      },
+      "insert": {
+        "columns": [
+          "review_page_url",
+          "reviewer_name",
+          "rating",
+          "content",
+          "summary"
+        ],
+        "goal": "Activate the Reviews section if needed, then fill the review form and click 'Submit Review'. The rating control is a row of five star options: click the 'N stars' label text next to the rating radio to select an N-star rating (clicking the radio itself may not register; arrow keys move the selection once the group is focused). Then fill nickname, summary, and review text.",
+        "endpoint_binding": {
+          "method": "POST",
+          "source_url": "{review_page_url}",
+          "form_selector": "form#review-form",
+          "payload": {
+            "ratings[4]": "$value:rating",
+            "nickname": "$value:reviewer_name",
+            "title": "$value:summary",
+            "detail": "$value:content"
+          },
+          "value_maps": {
+            "rating": {
+              "1": "16",
+              "2": "17",
+              "3": "18",
+              "4": "19",
+              "5": "20"
+            }
+          },
+          "navigate_after": true,
+          "landing_url": "{review_page_url}",
+          "verification_hints": {
+            "status_codes": [
+              200,
+              302
+            ]
+          }
+        },
+        "script": {
+          "library": "shopping",
+          "source": [
+            "# The review form's ratings[4] radio value for each star count.",
+            "RATINGS = {1: '16', 2: '17', 3: '18', 4: '19', 5: '20'}",
+            "",
+            "",
+            "def submit_review(site, rows):",
+            "    # Post each row's review through its product's review form.",
+            "    for row in rows:",
+            "        stars = _whole(row.get('rating'))",
+            "        site.check(stars in RATINGS, 'the rating must be 1 to 5 stars')",
+            "        page = site.get(row['review_page_url'])",
+            "        form = page.form('form#review-form')",
+            "        rating = page.attr(f\"form#review-form input[name='ratings[4]'][value='{RATINGS[stars]}']\", 'value')",
+            "        site.post(form.action, rows=row, form={",
+            "            'form_key': _form_key(site, page),",
+            "            'ratings[4]': rating,",
+            "            'nickname': row.get('reviewer_name'),",
+            "            'title': row.get('summary'),",
+            "            'detail': row.get('content'),",
+            "        })",
+            "        site.check('submitted your review' in _messages(site), 'the site did not report the review as submitted')",
+            "        site.confirm(row, landing_url=row['review_page_url'])"
+          ]
+        }
+      },
+      "endpoint_read": {
+        "url": {
+          "source": "resolve",
+          "resolve": {
+            "via_page": "review_page_url",
+            "extract": "/review/product/post/id/(\\d+)/",
+            "template": "/review/product/listAjax/id/{id}/"
+          }
+        },
+        "pagination": {
+          "page_param": "p",
+          "limit_param": "limit",
+          "max_page_size": 50,
+          "next_selector": "a.action.next, a.next"
+        },
+        "param_bindings": [],
+        "access_keys": [
+          "review_page_url"
+        ],
+        "row_selector": "li.review-item",
+        "fields": {
+          "summary": {
+            "selector": ".review-title"
+          },
+          "content": {
+            "selector": ".review-content"
+          },
+          "reviewer_name": {
+            "selector": "[itemprop=author]"
+          },
+          "rating": {
+            "selector": ".rating-result",
+            "attr": "title",
+            "transform": "pct_to_stars",
+            "missing_is_null": true
+          },
+          "review_id": {
+            "selector": ".rating-result",
+            "attr": "id",
+            "transform": "digits",
+            "missing_is_null": true
+          }
+        },
+        "empty_markers": [
+          "blank"
+        ]
+      },
+      "logical": {
+        "description": "Reviews of the product identified by review_page_url. Inserting creates a submitted product review.",
+        "operations": {
+          "insert": "Submit a review for review_page_url with reviewer_name, rating, nonempty summary and nonempty content. Include all these values in the INSERT; omitting summary/content or supplying empty strings does not create a valid review."
+        },
+        "efficiency_notes": [
+          "Bind a supplied review_page_url directly; it is the product URL, so no catalog scan is needed to translate it. Reviews paginate and their text can be large; restrict to the requested products before semantic judgments.",
+          "There is no site review filter or sort. A request about all matching reviews requires full review coverage; an arbitrary first-page LIMIT can omit relevant reviewers."
+        ]
+      },
+      "row_identity": [
+        "review_page_url",
+        "review_id"
+      ],
+      "entry_keys": [
+        "review_page_url"
+      ],
+      "navigation_keys": []
+    },
+    "orders": {
+      "start_url": "__SHOPPING__/sales/order/history/",
+      "columns": [
+        "page_url",
+        "order_product_page_url",
+        "order_number",
+        "date",
+        "status",
+        "grand_total"
+      ],
+      "notes": {
+        "columns": {
+          "page_url": {
+            "description": "page_url is the canonical absolute order detail URL and primary navigation key."
+          },
+          "order_product_page_url": {
+            "description": "order_product_page_url is the access URL/context used to enter the order line-item table."
+          },
+          "order_number": {
+            "description": "order_number is the visible padded order number, e.g. 000000199; it is not a URL."
+          },
+          "date": {
+            "description": "date is the order date shown on each row."
+          },
+          "status": {
+            "description": "status is exactly one of 'Pending', 'Complete', 'Canceled', 'Processing'."
+          },
+          "grand_total": {
+            "description": "grand_total is the order's total charged amount in dollars, including flat-rate shipping of $5 per unit ordered."
+          }
+        }
+      },
+      "insert": {
+        "columns": [],
+        "from": "shopping_cart",
+        "start_url": "__SHOPPING__/checkout/cart/",
+        "goal": "Place an order for the current shopping cart contents: click 'Proceed to Checkout', continue through the pre-filled shipping and payment steps, and click 'Place Order'. Finish when the order confirmation page appears.",
+        "endpoint_binding": {
+          "base_url": "__SHOPPING__",
+          "authentication": "Reuse the authenticated browser-session cookies. The verified session requests use X-Requested-With: XMLHttpRequest; a separate bearer token is not required on this deployment.",
+          "headers": {
+            "X-Requested-With": "XMLHttpRequest",
+            "Content-Type": "application/json"
+          },
+          "scope": "One checkout places one order for the entire active account cart. SQL input rows trigger this set action; they do not limit which items the server checks out. An empty input does nothing.",
+          "context_values": {
+            "notation": "$context:name denotes a value obtained from earlier responses or the address mapping below. Resolve these values during this agent invocation.",
+            "quote_id": "read_cart.id; require a nonempty active cart belonging to the current customer.",
+            "shipping_address_id": "read_customer.default_shipping; find the matching id in read_customer.addresses.",
+            "billing_address_id": "read_customer.default_billing; find the matching id in read_customer.addresses.",
+            "shipping_address": "Map the chosen saved shipping address using address_mapping.",
+            "billing_address": "Map the chosen saved billing address using address_mapping.",
+            "shipping_carrier_code": "An available estimate_shipping response item carrier_code; flatrate was verified.",
+            "shipping_method_code": "The same available estimate_shipping response item method_code; flatrate was verified.",
+            "payment_method_code": "A code from set_shipping_information.payment_methods; checkmo was the only available method and was verified.",
+            "order_id": "The positive integer returned by place_order; this is the internal order entity id, not the padded display order number."
+          },
+          "address_mapping": {
+            "copy_fields": [
+              "firstname",
+              "lastname",
+              "street",
+              "city",
+              "country_id",
+              "postcode",
+              "telephone",
+              "region_id",
+              "customer_id"
+            ],
+            "customer_address_id": "saved_address.id",
+            "region": "saved_address.region.region",
+            "region_code": "saved_address.region.region_code",
+            "notes": "street remains a JSON array. Do not send the customer-address region object where the quote-address region string is expected. Resolve the current saved addresses; do not hard-code names, address IDs or address text."
+          },
+          "steps": [
+            {
+              "name": "read_cart",
+              "method": "GET",
+              "url": "/rest/default/V1/carts/mine",
+              "observed_response": "JSON quote with id, customer, items, items_count and is_active."
+            },
+            {
+              "name": "read_customer",
+              "method": "GET",
+              "url": "/rest/default/V1/customers/me",
+              "observed_response": "JSON customer with default_shipping, default_billing and structured addresses."
+            },
+            {
+              "name": "estimate_shipping",
+              "method": "POST",
+              "url": "/rest/default/V1/carts/mine/estimate-shipping-methods-by-address-id",
+              "payload": {
+                "addressId": "$context:shipping_address_id"
+              },
+              "observed_response": "List of shipping methods with carrier_code, method_code, available and amount. This computes rates; it does not place an order."
+            },
+            {
+              "name": "set_shipping_information",
+              "method": "POST",
+              "url": "/rest/default/V1/carts/mine/shipping-information",
+              "payload": {
+                "addressInformation": {
+                  "shipping_address": "$context:shipping_address",
+                  "billing_address": "$context:billing_address",
+                  "shipping_carrier_code": "$context:shipping_carrier_code",
+                  "shipping_method_code": "$context:shipping_method_code"
+                }
+              },
+              "observed_response": "JSON payment_methods and totals. This saves shipping/billing information on the quote; it does not place an order."
+            },
+            {
+              "name": "place_order",
+              "method": "POST",
+              "url": "/rest/default/V1/carts/mine/payment-information",
+              "payload": {
+                "cartId": "$context:quote_id",
+                "billingAddress": "$context:billing_address",
+                "paymentMethod": {
+                  "method": "$context:payment_method_code"
+                }
+              },
+              "observed_response": "HTTP 200 with a JSON integer order entity id. This is the committing request; do not blindly repeat it after a timeout or ambiguous response."
+            },
+            {
+              "name": "inspect_created_order",
+              "method": "GET",
+              "url": "/sales/order/view/order_id/{order_id}/",
+              "observed_response": "Authenticated HTML order detail. h1.page-title contains the display number; table#my-orders-table tbody contains SKU, ordered quantity and item options. In the verification these matched the selected test cart."
+            }
+          ],
+          "landing_url": "/sales/order/view/order_id/{order_id}/",
+          "observed_limits": [
+            "Verified for the logged-in benchmark account, an existing cart with a physical product, saved default shipping/billing addresses, flatrate shipping and checkmo payment. Guest checkout, virtual-only carts, new addresses and other payment methods are not verified.",
+            "Checkout consumes an already populated cart. Creating a quote or adding products belongs to cart preparation, not an implicit side effect of orders INSERT.",
+            "GET carts/mine/shipping-methods returned HTTP 400 before a shipping address was set; use address-based estimation during preparation.",
+            "HTTP success alone is not proof of the intended order. The exploration read the returned order URL and compared the SKU and ordered quantity.",
+            "Saved cart-item JSON may omit required custom-option details. It is insufficient as a lossless backup for deleting and re-adding optioned products."
+          ],
+          "instructions": "Check out the entire existing cart once using the request sequence below. Inspect live responses and resolve all context values; validate the new order against the input cart rows. Do not create or add cart items as part of this operation."
+        },
+        "script": {
+          "library": "shopping",
+          "source": [
+            "ADDRESS_FIELDS = (",
+            "    'firstname', 'lastname', 'street', 'city', 'country_id', 'postcode', 'telephone', 'region_id', 'customer_id',",
+            ")",
+            "",
+            "",
+            "def place_order(site, rows):",
+            "    # Check out the whole current cart as one order; the selected rows only trigger it.",
+            "    cart = _rest(site, '/rest/default/V1/carts/mine')",
+            "    skus = [item.get('sku') for item in cart.get('items') or []]",
+            "    site.check(skus, 'the cart is empty')",
+            "    me = _rest(site, '/rest/default/V1/customers/me')",
+            "    shipping = _saved_address(site, me, me.get('default_shipping'))",
+            "    billing = _saved_address(site, me, me.get('default_billing'))",
+            "    methods = _rest(site, '/rest/default/V1/carts/mine/estimate-shipping-methods-by-address-id',",
+            "                    {'addressId': me['default_shipping']}, rows=rows, commit=False)",
+            "    method = next((m for m in methods if m.get('available')), None)",
+            "    site.check(method, 'no shipping method is available')",
+            "    info = _rest(site, '/rest/default/V1/carts/mine/shipping-information', {'addressInformation': {",
+            "        'shipping_address': shipping,",
+            "        'billing_address': billing,",
+            "        'shipping_carrier_code': method['carrier_code'],",
+            "        'shipping_method_code': method['method_code'],",
+            "    }}, rows=rows, commit=False)",
+            "    order_id = _rest(site, '/rest/default/V1/carts/mine/payment-information', {",
+            "        'cartId': cart['id'],",
+            "        'billingAddress': billing,",
+            "        'paymentMethod': {'method': info['payment_methods'][0]['code']},",
+            "    }, rows=rows)",
+            "    landing = f'/sales/order/view/order_id/{order_id}/'",
+            "    text = site.get(landing).text()",
+            "    site.check(all(sku in text for sku in skus), 'the new order does not list every cart SKU')",
+            "    site.confirm(rows, landing_url=landing, returned={'order_id': order_id})",
+            "",
+            "",
+            "def _saved_address(site, me, address_id):",
+            "    # A saved address in the shape checkout requests take.",
+            "    saved = site.only([a for a in me.get('addresses') or [] if str(a.get('id')) == str(address_id)],",
+            "                      f'the default address {address_id!r} is not among the saved addresses')",
+            "    region = saved.get('region') or {}",
+            "    address = {key: saved.get(key) for key in ADDRESS_FIELDS} | {",
+            "        'customer_address_id': saved.get('id'),",
+            "        'region': region.get('region'),",
+            "        'region_code': region.get('region_code'),",
+            "    }",
+            "    return {key: value for key, value in address.items() if value is not None}"
+          ]
+        }
+      },
+      "endpoint_read": {
+        "url": {
+          "source": "fixed",
+          "fixed": "/sales/order/history/"
+        },
+        "pagination": {
+          "page_param": "p",
+          "limit_param": "limit",
+          "max_page_size": 50,
+          "next_selector": "a.action.next, a.next"
+        },
+        "natural_order": {
+          "column": "date",
+          "direction": "desc"
+        },
+        "param_bindings": [],
+        "access_keys": [
+          "page_url",
+          "order_product_page_url"
+        ],
+        "row_selector": "#my-orders-table tbody tr",
+        "fields": {
+          "order_number": {
+            "selector": "td.col.id"
+          },
+          "date": {
+            "selector": "td.col.date",
+            "transform": "mdy_to_iso"
+          },
+          "grand_total": {
+            "selector": "td.col.total",
+            "transform": "money"
+          },
+          "status": {
+            "selector": "td.col.status"
+          },
+          "page_url": {
+            "selector": "a.action.view",
+            "attr": "href"
+          },
+          "order_product_page_url": {
+            "same_as": "page_url"
+          }
+        },
+        "empty_markers": [
+          "div.message.info.empty"
+        ]
+      },
+      "logical": {
+        "description": "Orders belonging to the authenticated account. page_url and order_product_page_url identify the same order. Existing orders and their delivery addresses are read-only; changing an account address does not change a placed order. No order has a shipment record: order pages show only the Items Ordered tab, with no tracking number and no estimated or actual delivery date, so the site gives no delivery date for any order.",
+        "operations": {
+          "insert": "Place one new order for the whole current shopping cart. Consume rows FROM shopping_cart after the required cart INSERT statements. Selected source rows trigger checkout; they do not restrict which cart items the website includes. An empty source places no order. One checkout consumes the whole selected set, not one action per row."
+        },
+        "efficiency_notes": [
+          "The account history is naturally newest first and has no filter/sort controls. Put required date/status predicates in the order read and pass only the resulting order keys to detail/line-item tables.",
+          "A newest-order LIMIT with compatible ordering may permit prefix acquisition only when all eligibility conditions and ties are covered. Date/status filters, aggregates and earliest-order requests must not assume that the first page is complete."
+        ]
+      },
+      "row_identity": [
+        "page_url"
+      ],
+      "entry_keys": [],
+      "navigation_keys": [
+        "page_url",
+        "order_product_page_url"
+      ]
+    },
+    "order_details": {
+      "start_url": "{page_url}",
+      "columns": [
+        "page_url",
+        "order_number",
+        "subtotal",
+        "shipping_fee",
+        "grand_total",
+        "shipping_address",
+        "billing_address",
+        "shipping_method",
+        "payment_method"
+      ],
+      "notes": {
+        "columns": {
+          "page_url": {
+            "description": "page_url is the canonical order detail URL and the table's access key: an already-supplied current order URL may bind page_url directly; otherwise query orders to obtain it."
+          },
+          "subtotal": {
+            "description": "subtotal is the items total before shipping, in dollars."
+          },
+          "shipping_fee": {
+            "description": "shipping_fee is the shipping charge in dollars."
+          },
+          "grand_total": {
+            "description": "grand_total is the order's total charged amount in dollars."
+          },
+          "shipping_address": {
+            "description": "shipping_address is the full shipping address block as displayed."
+          },
+          "billing_address": {
+            "description": "billing_address is the full billing address block as displayed."
+          },
+          "shipping_method": {
+            "description": "shipping_method is the displayed shipping method label."
+          },
+          "payment_method": {
+            "description": "payment_method is the displayed payment method label; every account order shows 'Check / Money order'."
+          }
+        },
+        "table": "Columns described elsewhere: order_number as in orders."
+      },
+      "endpoint_read": {
+        "url": {
+          "source": "access_key",
+          "key": "page_url"
+        },
+        "access_keys": [
+          "page_url"
+        ],
+        "fields": {
+          "order_number": {
+            "selector": "h1.page-title span",
+            "transform": "padded_number"
+          },
+          "subtotal": {
+            "selector": "tr.subtotal",
+            "transform": "money"
+          },
+          "shipping_fee": {
+            "selector": "tr.shipping",
+            "transform": "money"
+          },
+          "grand_total": {
+            "selector": "tr.grand_total",
+            "transform": "money"
+          },
+          "shipping_address": {
+            "selector": ".box-order-shipping-address .box-content"
+          },
+          "billing_address": {
+            "selector": ".box-order-billing-address .box-content"
+          },
+          "shipping_method": {
+            "selector": ".box-order-shipping-method .box-content"
+          },
+          "payment_method": {
+            "selector": ".box-order-billing-method .box-content"
+          }
+        }
+      },
+      "logical": {
+        "description": "Details of the account order identified by page_url. Shipping and billing addresses here describe the placed order and are read-only; changing saved account addresses does not alter them.",
+        "efficiency_notes": [
+          "One order-detail page is read per page_url. Use a supplied order URL or filter orders first; read only selected orders and the detail fields the task needs.",
+          "Use orders summary fields for dates/status/grand totals when sufficient; opening order_details does not add evidence needed for those summary-only questions."
+        ]
+      },
+      "row_identity": [
+        "page_url"
+      ],
+      "entry_keys": [
+        "page_url"
+      ],
+      "navigation_keys": []
+    },
+    "order_product": {
+      "start_url": "{order_product_page_url}",
+      "columns": [
+        "order_product_page_url",
+        "order_number",
+        "product_name",
+        "SKU",
+        "unit_price",
+        "quantity",
+        "total_price",
+        "options"
+      ],
+      "notes": {
+        "columns": {
+          "order_product_page_url": {
+            "description": "order_product_page_url is the order detail URL and the table's access key: an already-supplied current order URL may bind it directly because the line items are visible there; otherwise query orders to obtain it."
+          },
+          "product_name": {
+            "description": "product_name is the full attribute-rich catalog name, so configuration questions (such as color, size, material, or style) about a purchased item can usually be judged from product_name alone; query product_details only when the needed attribute is absent from product_name."
+          },
+          "SKU": {
+            "description": "SKU is the purchased item's stock-keeping unit identifier."
+          },
+          "unit_price": {
+            "description": "unit_price is the per-item price in dollars."
+          },
+          "quantity": {
+            "description": "quantity is the purchased item count."
+          },
+          "total_price": {
+            "description": "total_price is the line total: unit_price times quantity as displayed, excluding shipping."
+          },
+          "options": {
+            "description": "options are the options the item was ordered with, as 'Label: Value' parts separated by semicolons (for example 'Color: 05'); NULL when it has none. Give them to a cart INSERT to reorder the same variant."
+          }
+        },
+        "table": "Columns described elsewhere: order_number as in orders."
+      },
+      "endpoint_read": {
+        "url": {
+          "source": "access_key",
+          "key": "order_product_page_url"
+        },
+        "access_keys": [
+          "order_product_page_url"
+        ],
+        "row_selector": "table#my-orders-table tbody tr, .order-items tbody tr",
+        "fields": {
+          "product_name": {
+            "selector": "td.col.name .product-item-name"
+          },
+          "SKU": {
+            "selector": "td.col.sku"
+          },
+          "unit_price": {
+            "selector": "td.col.price",
+            "transform": "money"
+          },
+          "quantity": {
+            "selector": "td.col.qty",
+            "transform": "digits"
+          },
+          "total_price": {
+            "selector": "td.col.subtotal",
+            "transform": "money"
+          },
+          "order_number": {
+            "selector": "h1.page-title span",
+            "transform": "padded_number",
+            "page_wide": true
+          },
+          "options": {
+            "selector": "dl.item-options",
+            "pairs": true,
+            "missing_is_null": true
+          }
+        }
+      },
+      "logical": {
+        "description": "Line items of the account order identified by order_product_page_url.",
+        "efficiency_notes": [
+          "All line items of one order share one order_product_page_url. Select the relevant orders first and bind their distinct keys instead of expanding the entire purchase history. order_product is read only through order_product_page_url: bind order_product_page_url IN (SELECT order_product_page_url FROM orders WHERE ...); a join to orders on order_number cannot fetch its lines.",
+          "To classify purchased items by category, join their SKUs to product_categories. For other classification, judge distinct product_name values from those selected line items and join back while preserving quantities and totals. Avoid pairing each purchase with the whole product catalog; display-name variants do not establish exact product identity."
+        ]
+      },
+      "entry_keys": [
+        "order_product_page_url"
+      ],
+      "navigation_keys": []
+    },
+    "shopping_cart": {
+      "start_url": "__SHOPPING__/checkout/cart/",
+      "columns": [
+        "page_url",
+        "product_name",
+        "quantity",
+        "unit_price",
+        "total_price",
+        "options"
+      ],
+      "notes": {
+        "columns": {
+          "page_url": {
+            "description": "page_url is the URL of the page a cart write acts on, so an INSERT must provide it to navigate there: a product detail URL when adding a product, or an order detail URL when reordering a past order (the order page has a Reorder control that adds the order's items to the cart)."
+          },
+          "product_name": {
+            "description": "product_name is the full attribute-rich catalog name of the cart item."
+          },
+          "quantity": {
+            "description": "quantity is the item count in the cart."
+          },
+          "total_price": {
+            "description": "total_price is the line total: unit_price times quantity as displayed."
+          },
+          "options": {
+            "description": "options are the product options of the cart item, such as color or size, as 'Label: Value' parts separated by semicolons (for example 'Size: Large; Color: Blue'); NULL when it has none. On INSERT, give the options the task asks for in the same form; NULL accepts any available option (the first value of each required option), or, when reordering one item of an order, the options it was ordered with."
+          }
+        },
+        "table": "Columns described elsewhere: unit_price as in order_product."
+      },
+      "insert": {
+        "columns": [
+          "page_url",
+          "product_name",
+          "quantity",
+          "options"
+        ],
+        "start_url": "{page_url}",
+        "goal": "On the current page, add the referenced items to the cart: on a product page, set the quantity if it is above 1, then click 'Add to Cart'; on an order page, click 'Reorder'.",
+        "endpoint_binding": {
+          "method": "POST",
+          "source_url": "{page_url}",
+          "form_selector": "form#product_addtocart_form",
+          "payload": {
+            "qty": "$value:quantity"
+          },
+          "navigate_after": true,
+          "landing_url": "{page_url}",
+          "verification_hints": {
+            "status_codes": [
+              200,
+              302
+            ]
+          },
+          "instructions": "The input page_url may identify a product or a previous order. Inspect it first. For a product, collect the actual Add to Cart form values and required options, honoring the options column and the task preferences. For an order, inspect its Reorder action metadata; one parent action may add several lines, so never repeat it per line or add unselected items. If necessary resolve individual product URLs and their options instead. Verify the requested cart quantity changes, not merely that some matching item was already present."
+        },
+        "script": {
+          "library": "shopping",
+          "source": [
+            "from collections import Counter",
+            "from urllib.parse import urlencode",
+            "",
+            "",
+            "def add_to_cart(site, rows):",
+            "    # Add each row's product to the cart.",
+            "    #",
+            "    # A row's page_url is a product page or a previous order. When the rows for",
+            "    # one order cover all its lines (each line once, at its ordered quantity,",
+            "    # with no other options) the order's Reorder action adds them in one change.",
+            "    # Otherwise each row is added on its own; an order line is found by a search",
+            "    # for its SKU and keeps its ordered options unless the row names others. A",
+            "    # row from an order without a quantity asks for the ordered quantity.",
+            "    cart = _cart(site)",
+            "    for order_url, group in _by_order(rows):",
+            "        if order_url is None:",
+            "            (row,) = group",
+            "            cart = _add_product(site, row, row['page_url'], row.get('options'), _quantity(site, row), cart)",
+            "            continue",
+            "        order = site.get(order_url)",
+            "        lines = site.rows(order, 'order_product')",
+            "        if _covers(group, lines):",
+            "            cart = _reorder(site, order, lines, group, cart)",
+            "            continue",
+            "        for row in group:",
+            "            line = site.only(_lines_for(row, lines), 'the requested item is not on the order page exactly once')",
+            "            found = site.get('/catalogsearch/result/?' + urlencode({'q': line['SKU']}))",
+            "            url = found.attr('li.product-item a.product-item-link', 'href')",
+            "            options = row.get('options') or line.get('options')",
+            "            cart = _add_product(site, row, url, options, _quantity(site, row, line), cart, sku=line['SKU'])",
+            "",
+            "",
+            "def _option_values(text):",
+            "    # The values an options text names ('Color: Blue; Size: M' or 'Blue, M'), as a set.",
+            "    text = str(text or '')",
+            "    separator = ';' if ';' in text or ':' in text else ','",
+            "    return {part.split(':', 1)[-1].strip().casefold() for part in text.split(separator) if part.strip()}",
+            "",
+            "",
+            "def _by_order(rows):",
+            "    # Rows grouped by previous-order page in first-seen order; a product row stands alone.",
+            "    groups, orders = [], {}",
+            "    for row in rows:",
+            "        url = row.get('page_url') or ''",
+            "        if '/sales/order/' not in url:",
+            "            groups.append((None, [row]))",
+            "        elif url in orders:",
+            "            orders[url].append(row)",
+            "        else:",
+            "            orders[url] = [row]",
+            "            groups.append((url, orders[url]))",
+            "    return groups",
+            "",
+            "",
+            "def _quantity(site, row, line=None):",
+            "    value = row.get('quantity') or (line or {}).get('quantity') or 1",
+            "    quantity = _whole(value)",
+            "    site.check(quantity is not None and quantity >= 1, f'quantity {value!r} is not a positive whole number')",
+            "    return quantity",
+            "",
+            "",
+            "def _lines_for(row, lines):",
+            "    # The order lines a row names: by product name, then by options when the name repeats.",
+            "    named = [line for line in lines if _same(line.get('product_name'), row.get('product_name'))]",
+            "    if len(named) > 1 and row.get('options'):",
+            "        named = [line for line in named if _option_values(line.get('options')) == _option_values(row['options'])]",
+            "    return named",
+            "",
+            "",
+            "def _covers(group, lines):",
+            "    # The rows ask for every line of the order once, at its ordered quantity and options.",
+            "    if not lines or len(group) != len(lines):",
+            "        return False",
+            "    unmatched = list(lines)",
+            "    for row in group:",
+            "        candidates = [line for line in unmatched if _same(line.get('product_name'), row.get('product_name'))]",
+            "        if row.get('options'):",
+            "            candidates = [line for line in candidates",
+            "                          if _option_values(line.get('options')) == _option_values(row['options'])]",
+            "        if not candidates:",
+            "            return False",
+            "        line = candidates[0]",
+            "        if row.get('quantity') and float(row['quantity']) != float(line.get('quantity') or 0):",
+            "            return False",
+            "        unmatched.remove(line)",
+            "    return True",
+            "",
+            "",
+            "def _cart(site, page=None):",
+            "    # The cart's rows, from a response that already landed on the cart or a fresh read.",
+            "    if page is None or not page.url.split('?')[0].rstrip('/').endswith(CART.rstrip('/')):",
+            "        page = site.get(CART)",
+            "    return site.rows(page, 'shopping_cart')",
+            "",
+            "",
+            "def _held(cart, *, urls=(), name=None):",
+            "    return sum(",
+            "        int(item.get('quantity') or 0)",
+            "        for item in cart",
+            "        if item.get('page_url') in urls or (name is not None and _same(item.get('product_name'), name))",
+            "    )",
+            "",
+            "",
+            "def _reorder(site, order, lines, group, cart):",
+            "    # Click the order's Reorder once; each ordered product's cart quantity must rise by its ordered quantity.",
+            "    post = order.json_attr('a.action.order', 'data-post')",
+            "    done = site.post(post['action'], rows=group, form={",
+            "        'form_key': _form_key(site, order),",
+            "        'uenc': post['data']['uenc'],",
+            "    })",
+            "    after = _cart(site, done)",
+            "    ordered = Counter()",
+            "    for line in lines:",
+            "        ordered[normalize_text(line.get('product_name'))] += int(line.get('quantity') or 0)",
+            "    for name, quantity in ordered.items():",
+            "        rose = _held(after, name=name) - _held(cart, name=name)",
+            "        site.check(rose == quantity, f'the cart quantity of {name!r} rose by {rose}, not {quantity}')",
+            "    site.confirm(group, landing_url=CART)",
+            "    return after",
+            "",
+            "",
+            "def _add_product(site, row, url, options, quantity, cart, sku=None):",
+            "    # Add one product with its options; its cart quantity must rise by the quantity.",
+            "    page = site.get(url)",
+            "    if sku is not None:",
+            "        site.check(page.text('.product.attribute.sku .value', optional=True) == sku,",
+            "                   'the SKU search did not lead to the ordered product')",
+            "    form = page.form('form#product_addtocart_form')",
+            "    fields = choose(page.option_groups('#product-options-wrapper'), options)",
+            "    done = site.post(form.action, rows=row, form={",
+            "        'product': form['product'],",
+            "        'form_key': _form_key(site, page),",
+            "        'qty': quantity,",
+            "        **fields,",
+            "    })",
+            "    after = _cart(site, done)",
+            "    urls = {site.url(url), page.url}",
+            "    rose = _held(after, urls=urls) - _held(cart, urls=urls)",
+            "    site.check(rose == quantity, f'the cart quantity rose by {rose}, not {quantity}')",
+            "    site.confirm(row, landing_url=CART)",
+            "    return after"
+          ]
+        }
+      },
+      "logical": {
+        "description": "Items in the authenticated account cart. INSERT adds items to the cart only; it does not place an order or complete a purchase.",
+        "operations": {
+          "insert": "Provide page_url for the product or previous-order context and the requested product_name/quantity, and options when the task names a variant. A purchase requires a second, separate INSERT INTO orders SELECT ... FROM shopping_cart after adding items. Returning success for this cart INSERT alone does not complete a purchase."
+        },
+        "efficiency_notes": [
+          "The current account cart is a single-page read. Use its existing rows for current quantities/totals rather than re-searching products or reading their details.",
+          "Preserve task-selected write sources and quantities. Cart INSERT adds items only; checkout consumes the whole current cart, so efficiency must not merge, reorder or skip required cart/checkout statements."
+        ]
+      },
+      "entry_keys": [],
+      "navigation_keys": [
+        "page_url"
+      ],
+      "endpoint_read": {
+        "url": {
+          "source": "fixed",
+          "fixed": "/checkout/cart/"
+        },
+        "row_selector": "#shopping-cart-table tbody.cart.item",
+        "fields": {
+          "page_url": {
+            "selector": ".product-item-name a",
+            "attr": "href"
+          },
+          "product_name": {
+            "selector": ".product-item-name a"
+          },
+          "quantity": {
+            "selector": "input.qty",
+            "attr": "value",
+            "transform": "int"
+          },
+          "unit_price": {
+            "selector": ".col.price .price",
+            "transform": "money"
+          },
+          "total_price": {
+            "selector": ".col.subtotal .price",
+            "transform": "money"
+          },
+          "options": {
+            "selector": "dl.item-options",
+            "pairs": true,
+            "missing_is_null": true
+          }
+        },
+        "empty_markers": [
+          ".cart-empty"
+        ]
+      }
+    },
+    "wishlist": {
+      "start_url": "__SHOPPING__/wishlist/",
+      "columns": [
+        "page_url",
+        "product_name",
+        "quantity",
+        "unit_price"
+      ],
+      "notes": {
+        "table": "There is no line total; compute unit_price * quantity when a total is needed. Columns described elsewhere: unit_price as in order_product.",
+        "columns": {
+          "page_url": {
+            "description": "page_url is the item's product detail URL; wishlist writes (adding a product) act on the product page, so an INSERT must provide page_url to navigate there."
+          },
+          "product_name": {
+            "description": "product_name is the full attribute-rich catalog name of the wishlist item."
+          },
+          "quantity": {
+            "description": "quantity is the desired item count."
+          }
+        }
+      },
+      "insert": {
+        "columns": [
+          "page_url",
+          "product_name"
+        ],
+        "start_url": "{page_url}",
+        "goal": "On the product page, click 'Add to Wish List'.",
+        "endpoint_binding": {
+          "method": "POST",
+          "source_url": "{page_url}",
+          "action_selector": "a.towishlist",
+          "action_attr": "data-post",
+          "action_data_attr": "data-post",
+          "navigate_after": true,
+          "landing_url": "{page_url}",
+          "verification_hints": {
+            "status_codes": [
+              200,
+              302
+            ]
+          },
+          "instructions": "Inspect the product page data-post metadata. The frontend adds the page form_key to the data-post payload; include it. Inspect the wishlist after submitting and verify the requested product."
+        },
+        "script": {
+          "library": "shopping",
+          "source": [
+            "def add_to_wishlist(site, rows):",
+            "    # Add each row's product page to the wishlist.",
+            "    for row in rows:",
+            "        page = site.get(row['page_url'])",
+            "        post = page.json_attr('a.towishlist', 'data-post')",
+            "        name = page.text('h1.page-title span')",
+            "        site.post(post['action'], rows=row, form={",
+            "            'product': post['data']['product'],",
+            "            'uenc': post['data']['uenc'],",
+            "            'form_key': _form_key(site, page),",
+            "        })",
+            "        listed = site.get('/wishlist/?limit=50').text()",
+            "        # An item beyond the first page of a long wishlist is named by the success message.",
+            "        site.check(name in listed or name in _messages(site), 'the product is not on the wishlist')",
+            "        site.confirm(row, landing_url=row['page_url'])"
+          ]
+        }
+      },
+      "logical": {
+        "description": "Items in the authenticated account wishlist. Inserting adds the selected product.",
+        "efficiency_notes": [
+          "The account wishlist is paginated. Read it directly for saved items; avoid a full products search to rediscover their names or prices. Complete-list/count requests require complete pagination.",
+          "When adding an item, reuse its already-resolved product page_url instead of searching again. Keep write targets and desired quantities unchanged."
+        ]
+      },
+      "entry_keys": [],
+      "navigation_keys": [
+        "page_url"
+      ],
+      "endpoint_read": {
+        "url": {
+          "source": "fixed",
+          "fixed": "/wishlist/"
+        },
+        "pagination": {
+          "page_param": "p",
+          "limit_param": "limit",
+          "max_page_size": 50,
+          "next_selector": "a.action.next, a.next"
+        },
+        "row_selector": "form#wishlist-view-form li.product-item",
+        "fields": {
+          "page_url": {
+            "selector": "a.product-item-link",
+            "attr": "href",
+            "transform": "url_no_query"
+          },
+          "product_name": {
+            "selector": "a.product-item-link"
+          },
+          "quantity": {
+            "selector": "input.qty",
+            "attr": "value",
+            "transform": "int"
+          },
+          "unit_price": {
+            "selector": ".price-box .price",
+            "transform": "money"
+          }
+        },
+        "empty_markers": [
+          "div.message.info.empty"
+        ]
+      }
+    },
+    "contact_messages": {
+      "start_url": "__SHOPPING__/contact",
+      "columns": [
+        "name",
+        "email",
+        "telephone",
+        "comment"
+      ],
+      "notes": {
+        "columns": {
+          "name": {
+            "description": "name is the sender name field of the form."
+          },
+          "email": {
+            "description": "email is the sender email field of the form."
+          },
+          "telephone": {
+            "description": "telephone is the phone number field of the form."
+          },
+          "comment": {
+            "description": "comment is the free-text message body drafted from the task."
+          }
+        }
+      },
+      "insert": {
+        "columns": [
+          "name",
+          "email",
+          "telephone",
+          "comment"
+        ],
+        "goal": "Fill the Contact Us form fields with the drafted message; name and email may already be filled for the logged-in user. Do NOT submit the form: the task is to draft the message inside the form. Verify the fields contain the intended text.",
+        "script": {
+          "source": [
+            "CONTACT_FIELDS = ('name', 'email', 'telephone', 'comment')",
+            "",
+            "",
+            "def draft_contact_message(site, rows):",
+            "    # Fill the Contact Us form with the given fields, read them back, and leave it unsent.",
+            "    row = site.only(rows, 'one contact form holds one draft')",
+            "    site.browser.goto('/contact')",
+            "    given = {field: str(row[field]) for field in CONTACT_FIELDS if row.get(field)}",
+            "    for field, value in given.items():",
+            "        site.browser.fill(f'#contact-form #{field}', value, rows=row)",
+            "    for field, value in given.items():",
+            "        site.check(site.browser.value(f'#contact-form #{field}') == value, f'the {field} was not kept')",
+            "    site.confirm(row, landing_url='/contact', evidence='Form draft filled and read back; not submitted')"
+          ]
+        },
+        "stays_on_page": true
+      },
+      "logical": {
+        "description": "Contact message drafts. INSERT fills the draft fields without submitting or sending the message.",
+        "efficiency_notes": [
+          "This is one contact-form draft, with no readable listing. Use the task/session values directly; do not scan other tables unless specific missing information is required.",
+          "INSERT fills a draft without sending it. Do not introduce a submission or duplicate writes as an optimization."
+        ]
+      },
+      "entry_keys": [],
+      "navigation_keys": []
+    },
+    "newsletter_subscriptions": {
+      "start_url": "__SHOPPING__/newsletter/manage/",
+      "columns": [
+        "status"
+      ],
+      "notes": {
+        "columns": {
+          "status": {
+            "description": "status reflects whether the 'General Subscription' option is checked on the newsletter management page."
+          }
+        }
+      },
+      "insert": {
+        "columns": [
+          "status"
+        ],
+        "goal": "Check the 'General Subscription' checkbox if it is not already checked, then click the save button ('Save Subscription' or 'Save').",
+        "endpoint_binding": {
+          "method": "POST",
+          "source_url": "__SHOPPING__/newsletter/manage/",
+          "form_selector": "form#form-validate",
+          "payload": {
+            "is_subscribed": "1"
+          },
+          "navigate_after": true,
+          "landing_url": "__SHOPPING__/newsletter/manage/",
+          "verification_hints": {
+            "status_codes": [
+              200,
+              302
+            ]
+          }
+        },
+        "script": {
+          "library": "shopping",
+          "source": [
+            "def subscribe_to_newsletter(site, rows):",
+            "    # Subscribe the account to the general newsletter: one change for all rows.",
+            "    page = site.get('/newsletter/manage/')",
+            "    form = page.form('form#form-validate')",
+            "    site.post(form.action, rows=rows, form={'form_key': _form_key(site, page), 'is_subscribed': '1'})",
+            "    after = site.get('/newsletter/manage/')",
+            "    site.check(after.count('input[name=is_subscribed][checked]') == 1, 'the subscription box is not checked')",
+            "    site.confirm(rows, landing_url='/newsletter/manage/')"
+          ]
+        }
+      },
+      "logical": {
+        "description": "Authenticated account newsletter preference. INSERT subscribes the account.",
+        "efficiency_notes": [
+          "This is one account preference, not a multi-row list. Express the requested subscription action directly without product/category reads or pagination.",
+          "Preserve the requested preference and action semantics; do not add duplicate subscription writes."
+        ]
+      },
+      "entry_keys": [],
+      "navigation_keys": []
+    },
+    "users": {
+      "start_url": "__SHOPPING__/customer/address/",
+      "columns": [
+        "name",
+        "shipping_address",
+        "billing_address"
+      ],
+      "notes": {
+        "columns": {
+          "name": {
+            "description": "name is the account holder's full name."
+          },
+          "shipping_address": {
+            "description": "shipping_address is the saved default shipping address as displayed."
+          },
+          "billing_address": {
+            "description": "billing_address is the saved default billing address as displayed."
+          }
+        }
+      },
+      "update": {
+        "columns": [
+          "shipping_address",
+          "billing_address"
+        ],
+        "goal": "Edit the default address entry with the new address details and save.",
+        "script": {
+          "library": "shopping",
+          "source": [
+            "import re",
+            "",
+            "",
+            "def update_default_address(site, rows):",
+            "    # Save a new default shipping and/or billing address given as 'street[, line 2], city, state, ZIP'.",
+            "    #",
+            "    # The requested roles must be exactly one existing address: both roles of a",
+            "    # shared default, or one role of two separate ones. The other role must",
+            "    # stay as it was.",
+            "    for row in rows:",
+            "        new = {role: row.new.get(f'{role}_address') for role in ('shipping', 'billing')}",
+            "        roles = [role for role, value in new.items() if value is not None]",
+            "        site.check(roles, 'no default address is given')",
+            "        site.check(len({new[role] for role in roles}) == 1, 'the two default roles get different addresses')",
+            "        parts = [part.strip() for part in str(new[roles[0]]).split(',') if part.strip()]",
+            "        site.check(",
+            "            len(parts) in (4, 5)",
+            "            and re.fullmatch(r'[0-9]{5}(-[0-9]{4})?', parts[-1])",
+            "            and re.fullmatch(r'[A-Za-z][A-Za-z .]*', parts[-2]),",
+            "            \"the address is not 'street[, line 2], city, state, ZIP'\",",
+            "        )",
+            "        city, state, postcode = parts[-3:]",
+            "",
+            "        account = site.get('/customer/account/')",
+            "        edit = {role: account.attr(f'.box-{role}-address a.action.edit', 'href', optional=True)",
+            "                for role in ('shipping', 'billing')}",
+            "        before = {role: account.text(f'.box-{role}-address address', optional=True) for role in ('shipping', 'billing')}",
+            "        if len(roles) == 2:",
+            "            exact = edit['shipping'] is not None and edit['shipping'] == edit['billing']",
+            "        else:",
+            "            exact = None not in edit.values() and edit['shipping'] != edit['billing']",
+            "        site.check(exact, 'the requested roles are not exactly one existing default address')",
+            "",
+            "        page = site.get(edit[roles[0]])",
+            "        form = page.form('form#form-validate')",
+            "        country = page.attr('form#form-validate select[name=country_id] option[selected]', 'value')",
+            "        regions = _rest(site, f'/rest/default/V1/directory/countries/{country}').get('available_regions') or []",
+            "        region = next((r for r in regions if r.get('code') == state.upper()), None) or next(",
+            "            (r for r in regions if _same(r.get('name'), state)), None)",
+            "        site.check(region is not None, \"the state is not a region of the address's country\")",
+            "",
+            "        site.post(form.action, rows=row, form={",
+            "            'form_key': _form_key(site, page),",
+            "            'success_url': '',",
+            "            'error_url': '',",
+            "            'firstname': form['firstname'],",
+            "            'lastname': form['lastname'],",
+            "            'company': form.get('company', ''),",
+            "            'telephone': form.get('telephone', ''),",
+            "            'street[0]': parts[0],",
+            "            'street[1]': parts[1] if len(parts) == 5 else '',",
+            "            'city': city,",
+            "            'country_id': country,",
+            "            'region_id': region['id'],",
+            "            'region': region['name'],",
+            "            'postcode': postcode,",
+            "        })",
+            "        after = site.get('/customer/account/')",
+            "        shown = [parts[0], city, region['name'], postcode] + parts[1:-3]",
+            "        for role in ('shipping', 'billing'):",
+            "            text = after.text(f'.box-{role}-address address', optional=True)",
+            "            if role in roles:",
+            "                site.check(text and all(normalize_text(part) in text for part in shown),",
+            "                           f'the default {role} address does not show the new address')",
+            "            else:",
+            "                site.check(text == before[role], f'the default {role} address changed')",
+            "        site.confirm(row, landing_url='/customer/address/')"
+          ]
+        },
+        "endpoint_binding": {
+          "instructions": "Update only the supplied saved default address fields for the selected account. Read the live account dashboard and follow each requested role's Edit Address link. Preserve fields not requested (including recipient name, telephone, company, and the other default role). Parse the complete supplied address into street lines, city, state/region, postal code and country; clear an old optional street line if absent from the new address. Preserve postal codes as strings, including leading zeroes. Use the live form action and current form token. If shipping and billing share one address ID and both requested values are the same, submit once. If only one shared default is changed or requested values differ, use the website's new-address form and role-specific default flags as needed so the other role is not silently overwritten. Record the account target confirmed only after every requested default displays the intended components. Do not modify placed orders.",
+          "steps": [
+            {
+              "name": "read_defaults",
+              "method": "GET",
+              "url": "/customer/account/",
+              "description": "The default roles have .box-shipping-address a.action.edit and .box-billing-address a.action.edit links. Resolve IDs from those observed links; never hard-code an address ID."
+            },
+            {
+              "name": "read_address_form",
+              "method": "GET",
+              "url": "$context:observed_edit_url",
+              "description": "Read form#form-validate action, inputs, country options and existing defaults. The observed POST action is /customer/address/formPost/id/{address_id}/. Creating a separate default uses the live Add New Address link from /customer/address/."
+            },
+            {
+              "name": "resolve_region",
+              "method": "GET",
+              "url": "/rest/default/V1/directory/countries/{country_id}",
+              "headers": {
+                "X-Requested-With": "XMLHttpRequest",
+                "Accept": "application/json"
+              },
+              "description": "available_regions supplies live id/code/name mappings. Resolve the requested state code or name from this response; the region_id select may initially be empty because JS populates it."
+            },
+            {
+              "name": "save_address",
+              "method": "POST",
+              "url": "$context:observed_form_action",
+              "body": "form",
+              "description": "Submit form_key, preserved firstname/lastname/company/telephone, street[0], street[1], city, country_id, region_id, region and postcode. Use defaults/default flags from the observed form as appropriate. This is the committing request; reconcile an ambiguous response before further writes."
+            },
+            {
+              "name": "verify_defaults",
+              "method": "GET",
+              "url": "/customer/account/",
+              "description": "Compare requested street lines, city, expanded state name, postcode and country with .box-shipping-address address and .box-billing-address address. Check the other role was preserved if not requested."
+            }
+          ],
+          "landing_url": "/customer/address/"
+        }
+      },
+      "logical": {
+        "description": "One readable row for the authenticated account: the account holder name and saved default shipping/billing addresses. Predicate selection applies to this real account row. Saved defaults are distinct from addresses on already placed orders.",
+        "operations": {
+          "update": "Change saved default addresses for future purchases only. This operation cannot change the delivery address of an existing order, including the most recent order. A request to change an already placed order cannot be fulfilled by updating users."
+        },
+        "efficiency_notes": [
+          "One row contains the authenticated account name and saved default addresses. Read/update that row directly rather than searching order history for account details.",
+          "Saved defaults describe future purchases, not existing order delivery addresses. Do not replace required placed-order evidence or an infeasible placed-order update with a cheaper users operation."
+        ]
+      },
+      "entry_keys": [],
+      "navigation_keys": [],
+      "row_identity": [
+        "name"
+      ],
+      "endpoint_read": {
+        "url": {
+          "source": "fixed",
+          "fixed": "/customer/account/"
+        },
+        "row_selector": ".block-dashboard-info",
+        "fields": {
+          "name": {
+            "selector": ".box-information .box-content p",
+            "text_index": 0
+          },
+          "shipping_address": {
+            "selector": ".box-shipping-address address",
+            "page_wide": true,
+            "missing_is_null": true
+          },
+          "billing_address": {
+            "selector": ".box-billing-address address",
+            "page_wide": true,
+            "missing_is_null": true
+          }
+        }
+      }
+    },
+    "categories": {
+      "start_url": "__SHOPPING__/",
+      "columns": [
+        "page_url",
+        "name",
+        "full_path",
+        "depth"
+      ],
+      "notes": {
+        "table": "Category names are not unique: 14 names are shared by 35 of the site's 301 categories, sometimes at a different depth: Accessories (7 categories), Clothing (4), and two each of Bags & Cases, Body, Eyes, Face, Men's, Mirrors, Seafood, Shoes, Storage & Organization, Tools & Accessories, 'Uniforms, Work & Safety' and Women's (for example 'Eyes' under both Skin Care and Makeup, and 'Storage & Organization' both as a Home & Kitchen section and inside Kitchen & Dining), so a name alone can match several rows. Every other name identifies one category. When a request gives a category's path, match full_path with =. When it uses a category's exact site name, match name with =. When a request describes a category loosely rather than by the site's name or path, resolve it with semantic_like over name and full_path, read the candidate rows; do not choose by depth with LIMIT 1, which silently takes an unrelated category. When the request is about one category's own page or listing (browse it, filter it by price, sort it), resolve it to that single category and bind products with category = (its name): the listing URL takes a price filter only from an = binding.",
+        "columns": {
+          "page_url": {
+            "description": "page_url is the canonical absolute category page URL and primary navigation key."
+          },
+          "name": {
+            "description": "name is the category's display name exactly as the site shows it in the navigation menu, e.g. 'Health & Household'. This is only the node's own label; parent labels occur in full_path. A reference combining a parent and a child must not be matched against name alone."
+          },
+          "depth": {
+            "description": "depth is the category's nesting level in the tree (0 = top-level department, higher = more specific subcategory). The tree has three levels: 12 departments at depth 0, 72 categories at depth 1 and 217 at depth 2, and every depth-2 category is a leaf. A depth-1 category's listing holds the products of its depth-2 children as well as products filed directly under it."
+          },
+          "full_path": {
+            "description": "full_path is the category's breadcrumb from the tree root, e.g. 'Beauty & Personal Care > Makeup > Eyes'; unlike name, it identifies one category."
+          }
+        }
+      },
+      "endpoint_read": {
+        "url": {
+          "source": "fixed",
+          "fixed": "/"
+        },
+        "param_bindings": [],
+        "access_keys": [
+          "page_url"
+        ],
+        "row_selector": ".navigation a",
+        "fields": {
+          "name": {},
+          "page_url": {
+            "attr": "href"
+          },
+          "depth": {
+            "ancestor_level": true
+          },
+          "full_path": {
+            "breadcrumb": true
+          }
+        }
+      },
+      "logical": {
+        "description": "Category hierarchy. Display names can repeat under different parents; page_url is the identity. Return name for comparison with products.category, and retain page_url as navigation evidence.",
+        "efficiency_notes": [
+          "The category hierarchy is available on one page and is much cheaper to read than all its product listings. Resolve a named/hierarchical category here before product acquisition.",
+          "Labels repeat under different parents: retain page_url and full_path for identity and context, then bind the selected name for products. For browse-only tasks, returning the canonical category URL can avoid product enumeration."
+        ]
+      },
+      "row_identity": [
+        "page_url"
+      ],
+      "entry_keys": [],
+      "navigation_keys": [
+        "page_url"
+      ]
+    },
+    "category_sizes": {
+      "start_url": "{page_url}",
+      "columns": [
+        "page_url",
+        "product_count"
+      ],
+      "notes": {
+        "columns": {
+          "page_url": {
+            "description": "page_url is the category's listing URL, the same value as categories.page_url, and the table's access key: bind page_url IN (SELECT page_url FROM categories WHERE ...)."
+          },
+          "product_count": {
+            "description": "product_count is the number of products the category lists, those of its subcategories included; NULL when the listing shows no products."
+          }
+        }
+      },
+      "endpoint_read": {
+        "url": {
+          "source": "access_key",
+          "key": "page_url"
+        },
+        "access_keys": [
+          "page_url"
+        ],
+        "fields": {
+          "product_count": {
+            "selector": "#toolbar-amount .toolbar-number:last-child",
+            "transform": "int",
+            "missing_is_null": true
+          }
+        }
+      },
+      "logical": {
+        "description": "Each category's product count (catalog size), by the category's page URL. To count the products a category has, read its row here instead of paging through its listing.",
+        "efficiency_notes": [
+          "One request per category; never page through a listing just to count its products."
+        ]
+      },
+      "row_identity": [
+        "page_url"
+      ],
+      "entry_keys": [
+        "page_url"
+      ],
+      "navigation_keys": []
+    }
+  }
+}

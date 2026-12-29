@@ -1,0 +1,153 @@
+{
+  "base_url": "https://quotes.toscrape.com",
+  "user_context": "Quotes to Scrape is a public website. No account is needed.",
+  "site_notes": "The website lists 100 quotes. Each quote has an author and some tags, and each author has a page of their own.",
+  "schema": "CREATE TABLE quotes (\n    tag TEXT,\n    quote TEXT,\n    author TEXT,\n    author_page_url TEXT REFERENCES authors(author_page_url),\n    all_tags TEXT,\n    PRIMARY KEY (tag, quote)\n);\n\nCREATE TABLE authors (\n    author_page_url TEXT PRIMARY KEY,\n    name TEXT,\n    born DATE,\n    birthplace TEXT,\n    description TEXT\n);\n",
+  "tables": {
+    "quotes": {
+      "start_url": "https://quotes.toscrape.com/tag/{tag}/",
+      "columns": [
+        "tag",
+        "quote",
+        "author",
+        "author_page_url",
+        "all_tags"
+      ],
+      "notes": {
+        "table": "The quotes with one tag, ten per page.",
+        "columns": {
+          "tag": {
+            "description": "tag is the tag the quotes are listed by and the table's access key, in lower case with hyphens, for example love or deep-thoughts."
+          },
+          "quote": {
+            "description": "quote is the text of the quote."
+          },
+          "author": {
+            "description": "author is the author's name."
+          },
+          "author_page_url": {
+            "description": "author_page_url is the author's own page, the access key of authors."
+          },
+          "all_tags": {
+            "description": "all_tags are all tags of the quote, separated by commas."
+          }
+        }
+      },
+      "endpoint_read": {
+        "url": {
+          "source": "access_key",
+          "key": "tag"
+        },
+        "access_keys": [
+          "tag"
+        ],
+        "key_resolution": {
+          "tag": {
+            "template": "/tag/{value}/"
+          }
+        },
+        "pagination": {
+          "next_link": {
+            "selector": "li.next a",
+            "text": "Next →"
+          }
+        },
+        "param_bindings": [],
+        "row_selector": "div.quote",
+        "fields": {
+          "quote": {
+            "selector": "span.text"
+          },
+          "author": {
+            "selector": "small.author"
+          },
+          "author_page_url": {
+            "selector": "a[href^='/author/']",
+            "attr": "href"
+          },
+          "all_tags": {
+            "selector": "meta.keywords",
+            "attr": "content"
+          }
+        },
+        "empty_markers": [
+          "div.col-md-8:-soup-contains('No quotes found!')"
+        ]
+      },
+      "logical": {
+        "description": "The quotes that have a given tag."
+      },
+      "entry_keys": [
+        "tag"
+      ],
+      "navigation_keys": [
+        "author_page_url"
+      ]
+    },
+    "authors": {
+      "start_url": "{author_page_url}",
+      "columns": [
+        "author_page_url",
+        "name",
+        "born",
+        "birthplace",
+        "description"
+      ],
+      "notes": {
+        "columns": {
+          "author_page_url": {
+            "description": "author_page_url is the author's page and the table's access key. Take it from quotes."
+          },
+          "name": {
+            "description": "name is the author's name."
+          },
+          "born": {
+            "description": "born is the author's date of birth."
+          },
+          "birthplace": {
+            "description": "birthplace is where the author was born, for example 'in Paris, France'."
+          },
+          "description": {
+            "description": "description is a short biography."
+          }
+        }
+      },
+      "endpoint_read": {
+        "url": {
+          "source": "access_key",
+          "key": "author_page_url",
+          "suffix": "/"
+        },
+        "access_keys": [
+          "author_page_url"
+        ],
+        "param_bindings": [],
+        "row_selector": "div.author-details",
+        "fields": {
+          "name": {
+            "selector": "h3.author-title"
+          },
+          "born": {
+            "selector": "span.author-born-date",
+            "transform": "datetime"
+          },
+          "birthplace": {
+            "selector": "span.author-born-location"
+          },
+          "description": {
+            "selector": "div.author-description"
+          }
+        }
+      },
+      "logical": {
+        "description": "An author's own page."
+      },
+      "entry_keys": [
+        "author_page_url"
+      ],
+      "navigation_keys": [
+        "author_page_url"
+      ]
+    }
+  }
+}

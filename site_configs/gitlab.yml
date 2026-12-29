@@ -1,0 +1,17 @@
+name: gitlab
+url: ${GITLAB}
+table_spec: table_specs/gitlab_config.json
+table_prefix: gitlab_
+read_only: false
+login:
+  page: /users/sign_in
+  username: byteblaze
+  password: hello1234
+  username_field: "#user_login"
+  password_field: "#user_password"
+  submit: "[data-testid=sign-in-button]"
+  check: /-/profile
+survey_places: >-
+  the navigation, the account area and settings, the groups, the projects and every page of a project, and every form
+reset_time: about five minutes
+ready_pages: [/users/sign_in, /explore]     # GitLab answers with errors for a while after it has started

@@ -1,0 +1,385 @@
+{
+  "base_url": "__WIKIPEDIA__",
+  "user_context": "Wikipedia is read through the local Kiwix mirror without a logged-in account.",
+  "site_notes": "A local Kiwix mirror of the English Wikipedia (2022). An article's URL is __WIKIPEDIA__/wikipedia_en_all_maxi_2022-05/A/<Title>, the title with spaces as underscores: articles finds it by name, and article_details and article_sections read an article by it.\n<Title> must be the article's own title in its exact capitalization. The URL of another name for the subject (an abbreviation, an alternative name, another capitalization) answers with a redirect (HTTP 302) to the article's own URL, which the read scripts do not follow, so a read by it fails; a title the mirror has neither as an article nor as a redirect (often the title with a lowercase first letter) is not found (HTTP 404, no row). Every page_url that articles returns is an article's own URL.\nThe text that article_details and article_sections return leaves out citation marks such as [12], hatnotes (the short notes above a text, such as '... redirects here' or 'Main article: ...') and the navigation boxes (collapsible link lists) at an article's end; a rare mark inside an image caption stays.\nThe text of article_details and article_sections joins the pieces of a line (links, styled letters, superscripts, digit groups) with single spaces, so a word or number the page writes in pieces can show a space inside it: a possessive after a link (Name 's), a squared unit (km 2), a number whose digit groups the page spaces only visually (12 345), a pronunciation (/ ˈ ... /).",
+  "schema": "CREATE TABLE articles (\n    query TEXT,\n    result_rank INTEGER,\n    page_url TEXT,\n    title TEXT,\n    summary TEXT,\n    word_count INTEGER,\n    PRIMARY KEY (query, result_rank)\n);\n\nCREATE TABLE article_details (\n    page_url TEXT PRIMARY KEY,\n    title TEXT,\n    summary TEXT,\n    infobox TEXT,\n    content TEXT\n);\n\nCREATE TABLE article_sections (\n    page_url TEXT REFERENCES article_details(page_url),\n    section_rank INTEGER,\n    level INTEGER,\n    heading TEXT,\n    parent_heading TEXT,\n    text TEXT,\n    PRIMARY KEY (page_url, section_rank)\n);\n",
+  "script_libraries": {
+    "wikipedia": [
+      "import copy",
+      "import re",
+      "",
+      "BOOK = 'wikipedia_en_all_maxi_2022-05'",
+      "# Reference marks ([12]), edit links, hidden and navigation boxes are not part of an article's text.",
+      "NOISE_CLASSES = {'mw-ref', 'reference', 'mw-editsection', 'noprint', 'navbox', 'metadata', 'hatnote'}",
+      "NOISE = ', '.join(['style', 'script', *sorted('.' + name for name in NOISE_CLASSES)])",
+      "",
+      "",
+      "def article_page(site, url):",
+      "    # The article page, or None when the mirror has no article at that URL (HTTP 404). Article pages are UTF-8",
+      "    # but say only 'text/html', which would decode them as Latin-1.",
+      "    try:",
+      "        page = site.get(url)",
+      "    except ScriptFailed as exc:",
+      "        if 'HTTP 404' in str(exc):",
+      "            return None",
+      "        raise",
+      "    page.response.encoding = 'utf-8'",
+      "    return page",
+      "",
+      "",
+      "def tidy(text):",
+      "    # One line of text: whitespace collapsed, no space inside brackets or before punctuation.",
+      "    text = normalize_text(text)",
+      "    return re.sub(r'\\s+([,.;:!?)\\]%])', r'\\1', re.sub(r'([(\\[])\\s+', r'\\1', text))",
+      "",
+      "",
+      "def clean_text(nodes):",
+      "    # The text of the elements on one line as the article shows it, without reference marks or edit links.",
+      "    parts = []",
+      "    for node in nodes:",
+      "        if isinstance(node, str):",
+      "            parts.append(str(node))",
+      "            continue",
+      "        if node.name in ('style', 'script') or set(node.get('class') or ()) & NOISE_CLASSES:",
+      "            continue",
+      "        node = copy.copy(node)",
+      "        for noise in node.select(NOISE):",
+      "            noise.decompose()",
+      "        parts.append(node.get_text(' '))",
+      "    return tidy(' '.join(parts)) or None",
+      "",
+      "",
+      "# Elements that start a line of their own; tables and lists are laid out in lines of their own too.",
+      "BLOCKS = {'p', 'div', 'blockquote', 'dl', 'dt', 'dd', 'figure', 'figcaption', 'center', 'section', 'pre', 'caption',",
+      "          'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'table', 'ul', 'ol'}",
+      "NOT_TEXT = {'Comment', 'Doctype', 'Declaration', 'ProcessingInstruction', 'CData'}",
+      "",
+      "",
+      "def span(cell, name):",
+      "    try:",
+      "        return max(1, min(int(str(cell.get(name) or '1').strip()), 500))",
+      "    except ValueError:",
+      "        return 1",
+      "",
+      "",
+      "def table_lines(table):",
+      "    # A table as a line per row, its cells joined by ' | '. A cell that spans rows or columns (rowspan, colspan) is",
+      "    # repeated in each of them, so every row reads on its own.",
+      "    rows = [tr for tr in table.find_all('tr') if tr.find_parent('table') is table]",
+      "    grid, width = {}, 0",
+      "    for r, tr in enumerate(rows):",
+      "        c = 0",
+      "        for cell in tr.find_all(('th', 'td'), recursive=False):",
+      "            while (r, c) in grid:",
+      "                c += 1",
+      "            text = clean_text([cell]) or ''",
+      "            rows_spanned, cols_spanned = span(cell, 'rowspan'), span(cell, 'colspan')",
+      "            for dr in range(rows_spanned):",
+      "                for dc in range(cols_spanned):",
+      "                    grid.setdefault((r + dr, c + dc), text)",
+      "            c += cols_spanned",
+      "        width = max([width] + [col + 1 for (row, col) in grid if row == r])",
+      "    caption = table.find('caption')",
+      "    lines = [clean_text([caption])] if caption is not None and clean_text([caption]) else []",
+      "    for r in range(len(rows)):",
+      "        cells = [grid.get((r, c), '') for c in range(width)]",
+      "        while cells and not cells[-1]:",
+      "            cells.pop()",
+      "        if any(cells):",
+      "            lines.append(' | '.join(cells))",
+      "    return lines",
+      "",
+      "",
+      "def block_lines(nodes, indent=''):",
+      "    # The elements laid out as the article shows them: a line per paragraph, per list item ('- ' before it, nested",
+      "    # items indented) and per table row.",
+      "    lines, inline = [], []",
+      "",
+      "    def flush():",
+      "        text = tidy(' '.join(inline))",
+      "        if text:",
+      "            lines.append(indent + text)",
+      "        inline.clear()",
+      "",
+      "    for node in nodes:",
+      "        if isinstance(node, str):",
+      "            if type(node).__name__ not in NOT_TEXT:",
+      "                inline.append(str(node))",
+      "            continue",
+      "        if node.name in ('style', 'script') or set(node.get('class') or ()) & NOISE_CLASSES:",
+      "            continue",
+      "        if node.name == 'table':",
+      "            flush()",
+      "            lines.extend(indent + line for line in table_lines(node))",
+      "        elif node.name in ('ul', 'ol'):",
+      "            flush()",
+      "            for item in node.find_all('li', recursive=False):",
+      "                nested = [n for n in item.children if getattr(n, 'name', None) in ('ul', 'ol')]",
+      "                own = block_lines([n for n in item.children if getattr(n, 'name', None) not in ('ul', 'ol')])",
+      "                if own:",
+      "                    lines.append(f'{indent}- {own[0]}')",
+      "                    lines.extend(f'{indent}  {line}' for line in own[1:])",
+      "                lines.extend(block_lines(nested, indent + '  '))",
+      "        elif node.name in BLOCKS or node.find(tuple(BLOCKS)) is not None:",
+      "            flush()",
+      "            lines.extend(block_lines(node.children, indent))",
+      "        else:",
+      "            inline.append(clean_text([node]) or '')",
+      "    flush()",
+      "    return lines",
+      "",
+      "",
+      "def block_text(nodes):",
+      "    return '\\n'.join(block_lines(nodes)) or None",
+      "",
+      "",
+      "def heading_text(details):",
+      "    summary = details.find('summary', recursive=False)",
+      "    return normalize_text(summary.get_text('')) if summary is not None else None",
+      "",
+      "",
+      "def sections(page):",
+      "    # The article's lead and sections in order: (level, heading, parent heading, text). The lead is level 1",
+      "    # with no heading; each section's text is its own, without its subsections (rows of their own).",
+      "    root = page.soup.select_one('#mw-content-text') or page.soup",
+      "    lead = root.select_one('#mf-section-0')",
+      "    lead_nodes = [] if lead is None else [n for n in lead.children",
+      "                                          if not (getattr(n, 'name', None) == 'table' and 'infobox' in (n.get('class') or []))]",
+      "    rows = [(1, None, None, block_text(lead_nodes))]",
+      "    for details in root.select('details[data-level]'):",
+      "        parent = details.find_parent('details')",
+      "        own = [n for n in details.children if getattr(n, 'name', None) not in ('summary', 'details')]",
+      "        rows.append((int(details['data-level']), heading_text(details),",
+      "                     heading_text(parent) if parent is not None else None, block_text(own)))",
+      "    return rows",
+      "",
+      "",
+      "def infobox_lines(page):",
+      "    # The infobox as 'Label: value' lines (a row without a label is its value alone); None without an infobox.",
+      "    box = page.soup.select_one('.infobox')",
+      "    if box is None:",
+      "        return None",
+      "    lines = []",
+      "    for tr in box.select('tr'):",
+      "        label, value = tr.find('th'), tr.find('td')",
+      "        label, value = (clean_text([label]) if label else None), (clean_text([value]) if value else None)",
+      "        if label and value:",
+      "            lines.append(f'{label}: {value}')",
+      "        elif label or value:",
+      "            lines.append(label or value)",
+      "    return '\\n'.join(lines) or None"
+    ]
+  },
+  "tables": {
+    "articles": {
+      "start_url": "__WIKIPEDIA__/search",
+      "columns": [
+        "query",
+        "result_rank",
+        "page_url",
+        "title",
+        "summary",
+        "word_count"
+      ],
+      "notes": {
+        "table": "The mirror's full-text search for a query: the first 25 results, one row per article, in the site's relevance ranking. The search matches words anywhere in an article, so the article a task names is often not the first result: pick it by title, and query the subject's own name, not a question.",
+        "columns": {
+          "query": {
+            "description": "query is the search text, the table's access key: bind two or three phrasings of a name with IN in one read."
+          },
+          "result_rank": {
+            "description": "result_rank is the article's position in the search ranking, from 1."
+          },
+          "page_url": {
+            "description": "page_url is the article's URL, the key of article_details and article_sections."
+          },
+          "title": {
+            "description": "title is the article's title as the result links it."
+          },
+          "summary": {
+            "description": "summary is the search result's excerpt of the article's text. It is a passage around the words the query matched, from anywhere in the page (navigation boxes and reference lists included), rather than the article's opening, and it keeps citation marks such as [1]."
+          },
+          "word_count": {
+            "description": "word_count is the article's length in words."
+          }
+        }
+      },
+      "endpoint_read": {
+        "access_keys": [
+          "query"
+        ],
+        "script": {
+          "library": "wikipedia",
+          "source": [
+            "def search_articles(site, keys):",
+            "    # The mirror's full-text search results for each query, in its ranking (the first page, 25 results).",
+            "    rows = []",
+            "    for query in dict.fromkeys(str(key['query']) for key in keys if key.get('query')):",
+            "        page = site.get('/search', params={'content': BOOK, 'pattern': query, 'pageLength': 25})",
+            "        for rank, item in enumerate(page.soup.select('.results > ul > li'), 1):",
+            "            link = item.select_one('a[href]')",
+            "            if link is None:",
+            "                continue",
+            "            words = re.sub(r'[^0-9]', '', normalize_text(item.select_one('.informations').get_text(' '))",
+            "                           if item.select_one('.informations') else '')",
+            "            rows.append({'query': query, 'result_rank': rank, 'page_url': site.url(link['href']),",
+            "                         'title': normalize_text(link.get_text('')),",
+            "                         'summary': clean_text([item.select_one('cite')]) if item.select_one('cite') else None,",
+            "                         'word_count': int(words) if words else None})",
+            "    return rows"
+          ]
+        }
+      },
+      "logical": {
+        "description": "Wikipedia articles found by a search text.",
+        "efficiency_notes": [
+          "When the exact title is known, article_details and article_sections can be read by the article's URL directly (no row when there is no such article); otherwise find its page_url here."
+        ]
+      },
+      "row_identity": [
+        "query",
+        "result_rank"
+      ],
+      "entry_keys": [
+        "query"
+      ],
+      "navigation_keys": [
+        "page_url"
+      ]
+    },
+    "article_details": {
+      "start_url": "{page_url}",
+      "columns": [
+        "page_url",
+        "title",
+        "summary",
+        "infobox",
+        "content"
+      ],
+      "notes": {
+        "table": "One article read by page_url: its title, lead, infobox and full text. Its sections, one row each, are article_sections. A bare name that several subjects share is often a disambiguation page, read like an article: its lead is one line saying what the name may refer to, its sections (grouped by topic) list the candidate articles as '- ' items, each usually starting with the article's title (often with a qualifier in parentheses) and a short description, and it has no infobox.",
+        "columns": {
+          "page_url": {
+            "description": "page_url is the article's URL, the table's access key."
+          },
+          "title": {
+            "description": "title is the article's title."
+          },
+          "summary": {
+            "description": "summary is the article's lead: the text before its first section, laid out as article_sections.text is, without the infobox. Its first line is the article's first paragraph (the mirror puts it above the infobox and the boxes beside the lead); the lines after it are the lead's other paragraphs, image captions and side-box rows, in page order."
+          },
+          "infobox": {
+            "description": "infobox is the article's infobox as 'Label: value' lines (for example 'Born: ...', 'Location: ...'); NULL when the article has none. It holds the article's key facts: filter its lines locally (infobox ILIKE '%Born:%') before judging the full text. The column is read from the first box on the page that has the infobox class: usually the article's main box at the top, but on an article without one it can be a small box from a section (such as an External video box); a later box is not in it (one inside a section shows in that section's text). Its first lines are usually the box's title and image caption (lines without a label); a heading row (such as Area on a country's box) is a line alone and the rows under it follow, their labels often starting with '• '; a value with several parts (other units, several names) is one line, the parts separated only by spaces."
+          },
+          "content": {
+            "description": "content is the article's whole text except the infobox: the lead, then each section's heading and text in order, laid out as article_sections.text is. Judge it with semantic_like or satisfy, or read article_sections for one part of an article."
+          }
+        }
+      },
+      "endpoint_read": {
+        "access_keys": [
+          "page_url"
+        ],
+        "script": {
+          "library": "wikipedia",
+          "source": [
+            "def read_articles(site, keys):",
+            "    # One row per article page: its title, lead, infobox and full text (no row when there is no such article).",
+            "    rows = []",
+            "    for url in dict.fromkeys(str(key['page_url']) for key in keys if key.get('page_url')):",
+            "        page = article_page(site, url)",
+            "        if page is None:",
+            "            continue",
+            "        parts = sections(page)",
+            "        body = [f'{heading}\\n{text or \"\"}'.strip() if heading else (text or '') for _level, heading, _parent, text in parts]",
+            "        title = page.soup.select_one('h1')",
+            "        rows.append({'page_url': url, 'title': normalize_text(title.get_text('')) if title else None,",
+            "                     'summary': parts[0][3], 'infobox': infobox_lines(page),",
+            "                     'content': '\\n\\n'.join(part for part in body if part) or None})",
+            "    return rows"
+          ]
+        }
+      },
+      "logical": {
+        "description": "One Wikipedia article's text and key facts."
+      },
+      "row_identity": [
+        "page_url"
+      ],
+      "entry_keys": [
+        "page_url"
+      ],
+      "navigation_keys": [
+        "page_url"
+      ]
+    },
+    "article_sections": {
+      "start_url": "{page_url}",
+      "columns": [
+        "page_url",
+        "section_rank",
+        "level",
+        "heading",
+        "parent_heading",
+        "text"
+      ],
+      "notes": {
+        "table": "One row per section of an article, in the article's order, read by page_url: the lead (section_rank 0), then each section and subsection with its heading exactly as the article titles it. A section's text excludes its subsections, which are rows of their own (parent_heading names the section they belong to). Columns described elsewhere: page_url as in article_details.",
+        "columns": {
+          "section_rank": {
+            "description": "section_rank is the section's position in the article, from 0 (the lead): ORDER BY section_rank is the article's order."
+          },
+          "level": {
+            "description": "level is the heading level: 1 for the lead, 2 for a section, 3 and deeper for subsections."
+          },
+          "heading": {
+            "description": "heading is the section's title exactly as the article writes it; NULL for the lead."
+          },
+          "parent_heading": {
+            "description": "parent_heading is the heading of the section this subsection belongs to; NULL for the lead and top-level sections."
+          },
+          "text": {
+            "description": "text is the section's own text, without its subsections: a line per paragraph, per list item ('- ' before it, nested items indented) and per table row (its cells joined by ' | ', a cell that spans rows or columns repeated in each). Besides paragraphs, the lines include each image's caption, where the image stands (often a section's first line), a table's caption (the line before its rows) and the rows of side boxes such as a 'Part of a series on ...' box (most often in the lead); inside a table, a cell's list is one line with its items separated only by spaces, and a cell that holds only an image (a photo, a flag) is empty."
+          }
+        }
+      },
+      "endpoint_read": {
+        "access_keys": [
+          "page_url"
+        ],
+        "script": {
+          "library": "wikipedia",
+          "source": [
+            "def read_sections(site, keys):",
+            "    # One row per section of each article, in the article's order; section_rank 0 is the lead.",
+            "    rows = []",
+            "    for url in dict.fromkeys(str(key['page_url']) for key in keys if key.get('page_url')):",
+            "        page = article_page(site, url)",
+            "        if page is None:",
+            "            continue",
+            "        for rank, (level, heading, parent, text) in enumerate(sections(page)):",
+            "            rows.append({'page_url': url, 'section_rank': rank, 'level': level, 'heading': heading,",
+            "                         'parent_heading': parent, 'text': text})",
+            "    return rows"
+          ]
+        }
+      },
+      "logical": {
+        "description": "The sections of one Wikipedia article.",
+        "efficiency_notes": [
+          "For what an article says about a topic, or for its section titles, read article_sections by page_url and filter the rows locally by heading or parent_heading (the subsections of a section are WHERE parent_heading = '<section>'), or by semantic_like(text, ...)."
+        ]
+      },
+      "row_identity": [
+        "page_url",
+        "section_rank"
+      ],
+      "entry_keys": [
+        "page_url"
+      ],
+      "navigation_keys": [
+        "page_url"
+      ]
+    }
+  }
+}

@@ -1,0 +1,951 @@
+[
+  {
+    "task_id": 10172,
+    "reason": "The expected list was taken from the newest 50 reviews of any status and contains a pending one (352), but the task asks about approved reviews only. The newest 50 approved reviews also include 287 and 274.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "string_match"
+        ],
+        "reference_answers": {
+          "exact_match": "[346, 340, 344, 314, 315, 310, 306, 323, 287, 274]"
+        },
+        "reference_url": "",
+        "program_html": [],
+        "string_note": "",
+        "reference_answer_raw_annotation": "352, 340, 344, 346, 314, 315, 310, 306, 323"
+      }
+    }
+  },
+  {
+    "task_id": 10174,
+    "reason": "The expected list contains three pending reviews (352, 351, 347), but the task asks about approved reviews only. Review 312 says 'uncomfortable', so the list is accepted with and without it.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "string_match"
+        ],
+        "reference_answers": {
+          "must_include": [
+            "[341, 345, 316, 312, 305, 322, 324, 283] |OR| [341, 345, 316, 305, 322, 324, 283]"
+          ]
+        },
+        "reference_url": "",
+        "program_html": [],
+        "string_note": "",
+        "reference_answer_raw_annotation": "352, 351, 347, 341, 345, 316, 312, 305, 322, 324, 283"
+      }
+    }
+  },
+  {
+    "task_id": 10221,
+    "reason": "The expected average includes three reviews that say the product is not bulky, which the task leaves out. The other three products cost $99, $46 and $60, on average $68.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "string_match"
+        ],
+        "reference_answers": {
+          "must_include": [
+            "68"
+          ]
+        },
+        "reference_url": "",
+        "program_html": [],
+        "string_note": "",
+        "reference_answer_raw_annotation": "62"
+      }
+    }
+  },
+  {
+    "task_id": 10243,
+    "reason": "One name was missing: Samantha Nguyen's order is as large as the other three largest orders of December 2022.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "string_match"
+        ],
+        "reference_answers": {
+          "must_include": [
+            "[Lucy Garcia, Mary Martin, Olivia Lee, Samantha Nguyen, Samantha Jones]"
+          ]
+        },
+        "reference_url": "",
+        "program_html": [],
+        "string_note": "",
+        "reference_answer_raw_annotation": "[Lucy Garcia, Mary Martin, Olivia Lee, Samantha Jones]"
+      }
+    }
+  },
+  {
+    "task_id": 10263,
+    "reason": "The expected answer overlooked that Rapha Sports Short was ordered too (order number 104, March 17, 2022). That order is older, so the task's rule for equal ratings picks it.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "string_match"
+        ],
+        "reference_answers": {
+          "must_include": [
+            "[Rapha Sports Short, 03/17/22]"
+          ]
+        },
+        "reference_url": "",
+        "program_html": [],
+        "string_note": "",
+        "reference_answer_raw_annotation": "[Rapha Sports Short, 03/17/22]"
+      }
+    }
+  },
+  {
+    "task_id": 10282,
+    "reason": "Hiram was listed twice, and Erwin, who also reviewed Strike Endurance Tee, was missing.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "string_match"
+        ],
+        "reference_answers": {
+          "must_include": [
+            "[Carlo, Hiram, Don, Gus, Maynard, Alfred, Erwin]"
+          ]
+        },
+        "reference_url": "",
+        "program_html": [],
+        "string_note": "",
+        "reference_answer_raw_annotation": "[Carlo, Hiram, Don, Gus, Maynard, Alfred, Hiram]"
+      }
+    }
+  },
+  {
+    "task_id": 20033,
+    "reason": "Two products tie for third place, with 11 reviews and the same average rating. Either one is now accepted.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "string_match"
+        ],
+        "reference_answers": {
+          "must_include": [
+            "Sutter Home Fre Brut Non-alcoholic Champagne Wine Two Pack (Pack of 2)",
+            "Heineken, Lager, 6pk, 12 Fl Oz",
+            "Underwood The Bubbles Can, 375 ml |OR| Madame Liberte, Sparkling Brut Champagne, 750"
+          ]
+        },
+        "reference_url": "",
+        "program_html": [],
+        "string_note": "",
+        "reference_answer_raw_annotation": "Sutter Home Fre Brut Non-alcoholic Champagne Wine Two Pack (Pack of 2), Heineken, Lager, 6pk, 12 Fl Oz, Underwood The Bubbles Can, 375 ml"
+      }
+    }
+  },
+  {
+    "task_id": 20103,
+    "reason": "The expected product is not the cheapest: B012XFEYBU is a leather shoe for $6.85 with 12 reviews and a rating of 85%, while the expected one costs $11.89.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "string_match"
+        ],
+        "reference_answers": {
+          "must_include": [
+            "B012XFEYBU"
+          ]
+        },
+        "reference_url": "",
+        "program_html": [],
+        "string_note": "",
+        "reference_answer_raw_annotation": "{{contents}}"
+      }
+    }
+  },
+  {
+    "task_id": 20162,
+    "reason": "The expected sum includes a screen protector without a privacy filter. The phone costs $159.00 and the only privacy protector for it $9.99.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "string_match"
+        ],
+        "reference_answers": {
+          "exact_match": "168.99"
+        },
+        "reference_url": "",
+        "program_html": [],
+        "string_note": "",
+        "reference_answer_raw_annotation": "164.98",
+        "price_calculation": "159.0 + 5.98"
+      }
+    }
+  },
+  {
+    "task_id": 20193,
+    "reason": "The expected adapter ($10.99) is not the cheapest one that fits. The HDView adapter costs $8.79 and has 12 reviews and a rating of 83%.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "string_match"
+        ],
+        "reference_answers": {
+          "fuzzy_match": "HDView 12V DC 1A 1000mA Power Adapter Supply UL Listed Certified 2.1mm 5.5mm, Power Transformer for Security Camera,110-240V AC Input"
+        },
+        "reference_url": "",
+        "program_html": [],
+        "string_note": "",
+        "reference_answer_raw_annotation": "POWSEED 5V 3A Switching AC Adapter 15W Replacement Power Cord Charger for Android Tablets Webcam Digital Cameras Routers Toys Recorder Bluetooth Speaker TV Box GPS and More 5V Electronics"
+      }
+    }
+  },
+  {
+    "task_id": 20223,
+    "reason": "Home & Kitchen is 62.54% of the spending. The task asks to round to the nearest 5%, which gives 65%, not 60%.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "string_match"
+        ],
+        "reference_answers": {
+          "exact_match": "Home & Kitchen: 65%\nElectronics: 25%\nBeauty & Personal Care: 5%"
+        },
+        "reference_url": "",
+        "program_html": [],
+        "string_note": "",
+        "reference_answer_raw_annotation": "Home & Kitchen: 60%\nElectronics: 25%\nBeauty & Personal Care: 5%"
+      }
+    }
+  },
+  {
+    "task_id": 20224,
+    "reason": "The third category was wrong: the orders contain more Clothing, Shoes & Jewelry ($317.35) than Electronics ($313.46).",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "string_match"
+        ],
+        "reference_answers": {
+          "exact_match": "Home & Kitchen: 25%\nBeauty & Personal Care: 20%\nClothing, Shoes & Jewelry: 20%"
+        },
+        "reference_url": "",
+        "program_html": [],
+        "string_note": "",
+        "reference_answer_raw_annotation": "Home & Kitchen: 25%\nBeauty & Personal Care: 20%\nElectronics: 20%"
+      }
+    }
+  },
+  {
+    "task_id": 20230,
+    "reason": "The expected list contained two products with the same rating as the original one, but the task asks for a higher rating.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "string_match"
+        ],
+        "reference_answers": {
+          "exact_match": "B01K5YOTOI\nB07FD1YMZH\nB07ZKGFT2V\nB088QYFHCP\nB08H4XQLV5\nB08YRG3L3T\nB09NVS2G2J"
+        },
+        "reference_url": "",
+        "program_html": [],
+        "string_note": "",
+        "reference_answer_raw_annotation": "B004WSVYP6\nB01K5YOTOI\nB07FD1YMZH\nB07HQB5L3Z\nB07ZKGFT2V\nB088QYFHCP\nB08H4XQLV5\nB08YRG3L3T\nB09NVS2G2J"
+      }
+    }
+  },
+  {
+    "task_id": 20232,
+    "reason": "The original product is rated 100%, so no product can have a higher rating. The expected product is also rated 100%.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "string_match"
+        ],
+        "reference_answers": {
+          "exact_match": "N/A"
+        },
+        "reference_url": "",
+        "program_html": [],
+        "string_note": "",
+        "reference_answer_raw_annotation": "B00FBBJOW8"
+      }
+    }
+  },
+  {
+    "task_id": 20240,
+    "reason": "The check could never pass: it compared the whole answer with the text '20.40 |OR| 20.4'. It now accepts either number.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "string_match"
+        ],
+        "reference_answers": {
+          "must_include": [
+            "20.40 |OR| 20.4"
+          ]
+        },
+        "reference_url": "",
+        "program_html": [],
+        "string_note": "",
+        "reference_answer_raw_annotation": "20.40 |OR| 20.4",
+        "price_calculation": "3.66 + 16.74"
+      }
+    }
+  },
+  {
+    "task_id": 30050,
+    "reason": "The expected number left out deleted users, but the task says to count them as one user.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "string_match"
+        ],
+        "reference_answers": {
+          "must_include": [
+            "440"
+          ]
+        },
+        "reference_url": "",
+        "program_html": [],
+        "string_note": "",
+        "reference_answer_raw_annotation": "439"
+      }
+    }
+  },
+  {
+    "task_id": 30083,
+    "reason": "Addition error: the comments of the 30 posts add up to 5,261, not 5,361.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "string_match"
+        ],
+        "reference_answers": {
+          "must_include": [
+            "5261 |OR| 5,261"
+          ]
+        },
+        "reference_url": "",
+        "program_html": [],
+        "string_note": "",
+        "reference_answer_raw_annotation": ""
+      }
+    }
+  },
+  {
+    "task_id": 30102,
+    "reason": "The user has 43 submissions in science, not 45.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "string_match"
+        ],
+        "reference_answers": {
+          "exact_match": "gadgets: 73, science: 43, technology: 12, Futurology: 7, Music: 1, space: 1"
+        },
+        "reference_url": "",
+        "program_html": [],
+        "string_note": "",
+        "reference_answer_raw_annotation": "gadgets: 73, science: 45, technology: 12, Futurology: 7, Music: 1, space: 1"
+      }
+    }
+  },
+  {
+    "task_id": 30104,
+    "reason": "Typo in a forum name: it is 'movies', not 'movie'.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "string_match"
+        ],
+        "reference_answers": {
+          "exact_match": "technology: 124, science: 120, gadgets: 118, Futurology: 39, space: 15, UpliftingNews: 5, movies: 3"
+        },
+        "reference_url": "",
+        "program_html": [],
+        "string_note": "",
+        "reference_answer_raw_annotation": "technology: 124, science: 120, gadgets: 118, Futurology: 39, space: 15, UpliftingNews: 5, movie: 3"
+      }
+    }
+  },
+  {
+    "task_id": 30163,
+    "reason": "The expected number is for the wrong forum: the user made 28 comments in pics, but 30 in OldSchoolCool.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "string_match"
+        ],
+        "reference_answers": {
+          "must_include": [
+            "30"
+          ]
+        },
+        "reference_url": "",
+        "program_html": [],
+        "string_note": "",
+        "reference_answer_raw_annotation": "28"
+      }
+    }
+  },
+  {
+    "task_id": 30173,
+    "reason": "The first title ends with a period, which the check left out, so an exact copy could not match it. Both forms are now accepted.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "url_match",
+          "program_html"
+        ],
+        "reference_answers": null,
+        "reference_url": "__REDDIT__/f/newjersey",
+        "program_html": [
+          {
+            "url": "func:reddit_get_post_url('__last_url__')",
+            "locator": "document.querySelector('.submission__inner').outerText",
+            "required_contents": {
+              "must_include": [
+                "Driving in Pittsburgh summed up by one traffic sign., Happy birthday Pittsburgh! On this day in 1758 General Forbes founded Fort Pitt, Shoutout to the two young guys who helped get my fat ass up off the sidewalk after I fell yesterday in the Strip. |OR| Driving in Pittsburgh summed up by one traffic sign, Happy birthday Pittsburgh! On this day in 1758 General Forbes founded Fort Pitt, Shoutout to the two young guys who helped get my fat ass up off the sidewalk after I fell yesterday in the Strip."
+              ]
+            }
+          }
+        ],
+        "url_note": "GOLD in PRED"
+      }
+    }
+  },
+  {
+    "task_id": 40040,
+    "reason": "The expected number is the average of open merge requests, but the task asks for merged ones.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "string_match"
+        ],
+        "reference_answers": {
+          "must_include": [
+            "2213"
+          ]
+        },
+        "reference_url": "",
+        "program_html": [],
+        "string_note": "",
+        "reference_answer_raw_annotation": "71"
+      }
+    }
+  },
+  {
+    "task_id": 40041,
+    "reason": "The expected number is the average of open merge requests, but the task asks for merged ones.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "string_match"
+        ],
+        "reference_answers": {
+          "must_include": [
+            "1610"
+          ]
+        },
+        "reference_url": "",
+        "program_html": [],
+        "string_note": "",
+        "reference_answer_raw_annotation": "51"
+      }
+    }
+  },
+  {
+    "task_id": 40042,
+    "reason": "The expected number is the average of open merge requests, but the task asks for merged ones. Several projects tie for the last place in the list, so the average for each choice is accepted.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "string_match"
+        ],
+        "reference_answers": {
+          "must_include": [
+            "2645 |OR| 2577 |OR| 2579"
+          ]
+        },
+        "reference_url": "",
+        "program_html": [],
+        "string_note": "",
+        "reference_answer_raw_annotation": "77"
+      }
+    }
+  },
+  {
+    "task_id": 40043,
+    "reason": "The expected number is the average of open merge requests, but the task asks for merged ones. Several projects tie for the last place in the list, so the average for each choice is accepted.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "string_match"
+        ],
+        "reference_answers": {
+          "must_include": [
+            "2284 |OR| 2504 |OR| 2269"
+          ]
+        },
+        "reference_url": "",
+        "program_html": [],
+        "string_note": "",
+        "reference_answer_raw_annotation": "77"
+      }
+    }
+  },
+  {
+    "task_id": 40044,
+    "reason": "The expected number is the average of open merge requests, but the task asks for merged ones.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "string_match"
+        ],
+        "reference_answers": {
+          "must_include": [
+            "1791"
+          ]
+        },
+        "reference_url": "",
+        "program_html": [],
+        "string_note": "",
+        "reference_answer_raw_annotation": "58"
+      }
+    }
+  },
+  {
+    "task_id": 40075,
+    "reason": "One expected project does not exist, and the other is forked by the user, which the task excludes. Of the remaining projects with the most forks, keylase/nvidia-patch was updated last.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "string_match"
+        ],
+        "reference_answers": {
+          "must_include": [
+            "keylase/nvidia-patch"
+          ]
+        },
+        "reference_url": "",
+        "program_html": [],
+        "string_note": "",
+        "reference_answer_raw_annotation": "Roshanjossey/nvidia-patch |OR| Roshan Jossy/timeit"
+      }
+    }
+  },
+  {
+    "task_id": 40082,
+    "reason": "The expected answer left out a second file that fits: src/main.js was also changed in two of the five requests. The check now looks for both.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "string_match"
+        ],
+        "reference_answers": {
+          "must_include": [
+            "src/windows/controllers/app_tray.js",
+            "src/main.js"
+          ]
+        },
+        "reference_url": "",
+        "program_html": [],
+        "string_note": "",
+        "reference_answer_raw_annotation": "src/windows/controllers/app_tray.js"
+      }
+    }
+  },
+  {
+    "task_id": 40260,
+    "reason": "The check left out the slash of 'node_modules/', which the task asks for.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "program_html"
+        ],
+        "reference_answers": null,
+        "reference_url": "",
+        "program_html": [
+          {
+            "url": "__GITLAB__/byteblaze/a11y-syntax-highlighting/-/raw/main/.gitignore",
+            "locator": "document.querySelector('body > pre').innerText",
+            "required_contents": {
+              "exact_match": ".DS_Store\nnode_modules/\n.vscode"
+            }
+          }
+        ],
+        "string_note": "",
+        "reference_answer_raw_annotation": ""
+      }
+    }
+  },
+  {
+    "task_id": 40262,
+    "reason": "The check left out the slash of 'node_modules/', which the task asks for.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "program_html"
+        ],
+        "reference_answers": null,
+        "reference_url": "",
+        "program_html": [
+          {
+            "url": "__GITLAB__/byteblaze/ericwbailey.website/-/raw/main/.gitignore",
+            "locator": "document.querySelector('body > pre').innerText",
+            "required_contents": {
+              "exact_match": ".DS_Store\nnode_modules/\n.vscode"
+            }
+          }
+        ],
+        "string_note": "",
+        "reference_answer_raw_annotation": ""
+      }
+    }
+  },
+  {
+    "task_id": 40263,
+    "reason": "The check left out the slash of 'node_modules/', which the task asks for.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "program_html"
+        ],
+        "reference_answers": null,
+        "reference_url": "",
+        "program_html": [
+          {
+            "url": "__GITLAB__/byteblaze/cloud-to-butt/-/raw/master/.gitignore",
+            "locator": "document.querySelector('body > pre').innerText",
+            "required_contents": {
+              "exact_match": ".DS_Store\nnode_modules/\n.vscode"
+            }
+          }
+        ],
+        "string_note": "",
+        "reference_answer_raw_annotation": ""
+      }
+    }
+  },
+  {
+    "task_id": 40264,
+    "reason": "The check left out the slash of 'node_modules/', which the task asks for.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "program_html"
+        ],
+        "reference_answers": null,
+        "reference_url": "",
+        "program_html": [
+          {
+            "url": "__GITLAB__/byteblaze/gimmiethat.space/-/raw/main/.gitignore",
+            "locator": "document.querySelector('body > pre').innerText",
+            "required_contents": {
+              "exact_match": ".DS_Store\nnode_modules/\n.vscode"
+            }
+          }
+        ],
+        "string_note": "",
+        "reference_answer_raw_annotation": ""
+      }
+    }
+  },
+  {
+    "task_id": 50020,
+    "reason": "The task's template says 'Item 2:', but the check expected 'Item2:'. Both are now accepted.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "url_match",
+          "program_html"
+        ],
+        "reference_answers": null,
+        "reference_url": "__REDDIT__/f/gadgets",
+        "program_html": [
+          {
+            "url": "func:reddit_get_post_url('__last_url__')",
+            "locator": "document.querySelector('.submission__body').outerText",
+            "required_contents": {
+              "must_include": [
+                "Item1: B08N3J7GJ8, Price1: $590.01, Positive reviews percentage1: 67%, Item 2: B07H8PXT7K, Price2: $277.78, Positive reviews percentage2: 50% |OR| Item1: B08N3J7GJ8, Price1: $590.01, Positive reviews percentage1: 67%, Item2: B07H8PXT7K, Price2: $277.78, Positive reviews percentage2: 50%"
+              ]
+            }
+          },
+          {
+            "url": "func:reddit_get_post_url('__last_url__')",
+            "locator": "document.querySelector('.submission__title').outerText",
+            "required_contents": {
+              "must_include": [
+                "Comparison of item sku B08N3J7GJ8 and item sku B07H8PXT7K"
+              ]
+            }
+          }
+        ],
+        "url_note": "GOLD in PRED"
+      }
+    }
+  },
+  {
+    "task_id": 50021,
+    "reason": "The task's template says 'Item 2:', but the check expected 'Item2:'. Both are now accepted.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "url_match",
+          "program_html"
+        ],
+        "reference_answers": null,
+        "reference_url": "__REDDIT__/f/BuyItForLife",
+        "program_html": [
+          {
+            "url": "func:reddit_get_post_url('__last_url__')",
+            "locator": "document.querySelector('.submission__body').outerText",
+            "required_contents": {
+              "must_include": [
+                "Item1: B0976WN9JY, Price1: $74.95, Positive reviews percentage1: 60%, Item 2: B07VPGT4YR, Price2: $24.99, Positive reviews percentage2: 75% |OR| Item1: B0976WN9JY, Price1: $74.95, Positive reviews percentage1: 60%, Item2: B07VPGT4YR, Price2: $24.99, Positive reviews percentage2: 75%"
+              ]
+            }
+          },
+          {
+            "url": "func:reddit_get_post_url('__last_url__')",
+            "locator": "document.querySelector('.submission__title').outerText",
+            "required_contents": {
+              "must_include": [
+                "Comparison of item sku B0976WN9JY and item sku B07VPGT4YR"
+              ]
+            }
+          }
+        ],
+        "url_note": "GOLD in PRED"
+      }
+    }
+  },
+  {
+    "task_id": 50022,
+    "reason": "The task's template says 'Item 2:', but the check expected 'Item2:'. Both are now accepted.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "url_match",
+          "program_html"
+        ],
+        "reference_answers": null,
+        "reference_url": "__REDDIT__/f/Art",
+        "program_html": [
+          {
+            "url": "func:reddit_get_post_url('__last_url__')",
+            "locator": "document.querySelector('.submission__body').outerText",
+            "required_contents": {
+              "must_include": [
+                "Item1: B00W9EPK3W, Price1: $14.99, Positive reviews percentage1: 92%, Item 2: B091FT6ZJC, Price2: $15.99, Positive reviews percentage2: 80% |OR| Item1: B00W9EPK3W, Price1: $14.99, Positive reviews percentage1: 92%, Item2: B091FT6ZJC, Price2: $15.99, Positive reviews percentage2: 80%"
+              ]
+            }
+          },
+          {
+            "url": "func:reddit_get_post_url('__last_url__')",
+            "locator": "document.querySelector('.submission__title').outerText",
+            "required_contents": {
+              "must_include": [
+                "Comparison of item sku B00W9EPK3W and item sku B091FT6ZJC"
+              ]
+            }
+          }
+        ],
+        "url_note": "GOLD in PRED"
+      }
+    }
+  },
+  {
+    "task_id": 50023,
+    "reason": "The task's template says 'Item 2:', but the check expected 'Item2:'. Both are now accepted.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "url_match",
+          "program_html"
+        ],
+        "reference_answers": null,
+        "reference_url": "__REDDIT__/f/television",
+        "program_html": [
+          {
+            "url": "func:reddit_get_post_url('__last_url__')",
+            "locator": "document.querySelector('.submission__body').outerText",
+            "required_contents": {
+              "must_include": [
+                "Item1: B07M8RM5HQ, Price1: $308.95, Positive reviews percentage1: 50%, Item 2: B0773WWKHH, Price2: $299.99, Positive reviews percentage2: 33% |OR| Item1: B07M8RM5HQ, Price1: $308.95, Positive reviews percentage1: 50%, Item2: B0773WWKHH, Price2: $299.99, Positive reviews percentage2: 33%"
+              ]
+            }
+          },
+          {
+            "url": "func:reddit_get_post_url('__last_url__')",
+            "locator": "document.querySelector('.submission__title').outerText",
+            "required_contents": {
+              "must_include": [
+                "Comparison of item sku B07M8RM5HQ and item sku B0773WWKHH"
+              ]
+            }
+          }
+        ],
+        "url_note": "GOLD in PRED"
+      }
+    }
+  },
+  {
+    "task_id": 50024,
+    "reason": "The task's template says 'Item 2:', but the check expected 'Item2:'. Both are now accepted.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "url_match",
+          "program_html"
+        ],
+        "reference_answers": null,
+        "reference_url": "__REDDIT__/f/headphones",
+        "program_html": [
+          {
+            "url": "func:reddit_get_post_url('__last_url__')",
+            "locator": "document.querySelector('.submission__body').outerText",
+            "required_contents": {
+              "must_include": [
+                "Item1: B097F5LT5K, Price1: $29.95, Positive reviews percentage1: 92%, Item 2: B089ZPBQY3, Price2: $54.99, Positive reviews percentage2: 100% |OR| Item1: B097F5LT5K, Price1: $29.95, Positive reviews percentage1: 92%, Item2: B089ZPBQY3, Price2: $54.99, Positive reviews percentage2: 100%"
+              ]
+            }
+          },
+          {
+            "url": "func:reddit_get_post_url('__last_url__')",
+            "locator": "document.querySelector('.submission__title').outerText",
+            "required_contents": {
+              "must_include": [
+                "Comparison of item sku B097F5LT5K and item sku B089ZPBQY3"
+              ]
+            }
+          }
+        ],
+        "url_note": "GOLD in PRED"
+      }
+    }
+  },
+  {
+    "task_id": 50120,
+    "reason": "In the expected file, each review's ID was next to the date, title and text of another review. The rows are now correct. Many reviews have the same time, so the file with the lowest IDs is accepted too.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "program_html"
+        ],
+        "reference_answers": {},
+        "reference_url": "",
+        "program_html": [
+          {
+            "url": "__GITLAB__/byteblaze/shopping_admin_1/-/raw/main/top_10_oldest_reviews.csv",
+            "locator": "document.querySelector('pre').outerText",
+            "required_contents": {
+              "must_include": [
+                "ID,Created,Title,Nickname,Review Star,Review,Product\n1,\"Apr 19, 2023, 12:15:10 PM\",I prefer more compartments,Chi,2,\"I prefer more compartments. If you don't mind putting everything in one space, it's fine. Good for the gym.\",Joust Duffle Bag\n28,\"Apr 19, 2023, 12:15:11 PM\",Really perfect for travel,Jamie,4,\"Really perfect for my needs. I travel a ton, so I'll always know what time to give my wife a call back home.\",Cruise Dual Analog Watch\n29,\"Apr 19, 2023, 12:15:11 PM\",I really like the modern look,Bobby,2,\"I really like the modern look of this watch, but I could only get one time zone to work. I hope it has a warranty because I'm sending it back!\",Cruise Dual Analog Watch\n30,\"Apr 19, 2023, 12:15:11 PM\",This watch is so tight,Tommie,2,\"This watch is so tight around my wrist! I don't care if it's adjustable, it cuts off my circulation.\",Cruise Dual Analog Watch\n31,\"Apr 19, 2023, 12:15:11 PM\",My favorite layers,Markus,5,\"This is one of my favorite layers for running in the winter, it keeps me warm but it's not super bulky.\",Beaumont Summit Kit\n32,\"Apr 19, 2023, 12:15:11 PM\",Weird looking pocket,Xavier,4,I where it when I'm coaching football so I can run up and down the sidelines and yell without getting to hot. The pocket on the chest is weird looking tho.,Beaumont Summit Kit\n33,\"Apr 19, 2023, 12:15:11 PM\",Perfect layer for the game,Mike,5,\"Perfect layer for wearing to the game, it doesn't shed all over your clothes like a regular hoodie.\",Hyperion Elements Jacket\n34,\"Apr 19, 2023, 12:15:11 PM\",The fabric is great,Emory,4,\"the fabric is great, it keeps me warm but it's not bulky like my other hoodies. Runs large, though.\",Hyperion Elements Jacket\n35,\"Apr 19, 2023, 12:15:11 PM\",This jacket isn't keeping me warm,Jon,2,This jacket isn't keeping me warm,Montana Wind Jacket\n36,\"Apr 19, 2023, 12:15:11 PM\",I don't feel protected,Homer,2,\"Not sure exactly what \"\"elements\"\" they're talking about here. I don't feel protected from any \"\"elements\"\" in this throw-away.\",Montana Wind Jacket |OR| ID,Created,Title,Nickname,Review Star,Review,Product\n1,\"Apr 19, 2023, 12:15:10 PM\",I prefer more compartments,Chi,2,\"I prefer more compartments. If you don't mind putting everything in one space, it's fine. Good for the gym.\",Joust Duffle Bag\n2,\"Apr 19, 2023, 12:15:11 PM\",I use it a lot,Filiberto,3,It's a good size and I use it a lot. My only issue with it was I wanted the handles to be longer so I can wear it on my back.,Joust Duffle Bag\n3,\"Apr 19, 2023, 12:15:11 PM\",I've had this thing for really long,Herb,5,\"I've had this thing for a really long time and it barely shows any signs of wear and tear. It's really big, too! I've taken it on day trips as well as short vacations and usually have no trouble finding room for my stuff.\",Fusion Backpack\n4,\"Apr 19, 2023, 12:15:11 PM\",Decent bag,Craig,3,\"Decent bag. I keep my stuff in it for work and the gym. It's nice and roomy. I wish it had a more sophisticated design, though. Kinda looks like it's for kids.\",Fusion Backpack\n5,\"Apr 19, 2023, 12:15:11 PM\",Screwed up my back,Orville,2,\"I can't believe they're claiming these straps are \"\"padded.\"\" Wearing this thing to class for a semester totally screwed up my back, and my shoulders would start to ache after a few minutes where the straps dug in.\",Fusion Backpack\n6,\"Apr 19, 2023, 12:15:11 PM\",Awesome bag,Marty,4,Awesome bag but I found it to be smaller than I thought. I haven't felt any additional strain on my back and I use it all day long for my job.,Crown Summit Backpack\n7,\"Apr 19, 2023, 12:15:11 PM\",The back needs more padding,Chase,3,If the back had more padding I would recommend it for everyone. You can tell the material is strong and not cheap so it's definitely worth it.,Crown Summit Backpack\n8,\"Apr 19, 2023, 12:15:11 PM\",I bought this backpack for my son,Kennith,3,\"I bought this backpack for my son to take to school, but he carries it like a suitcase now! It's also really good for airplane travel.\",Crown Summit Backpack\n9,\"Apr 19, 2023, 12:15:11 PM\",awesome for going back and forth,Gaston,5,\"This is awesome for going back and forth to class. I live off campus and it's a longer walk, but this pack fits comfortably and I can even store my laptop in the main compartment.\",Strive Shoulder Pack\n10,\"Apr 19, 2023, 12:15:11 PM\",comfy and i don't feel like a loser,Issac,4,comfy and i don't feel like a loser carrying it.,Strive Shoulder Pack"
+              ]
+            }
+          }
+        ],
+        "string_note": ""
+      }
+    }
+  },
+  {
+    "task_id": 50121,
+    "reason": "The expected file had 11 rows, but the task asks for 10 reviews. The 14 newest approved reviews have the same time. Two choices are accepted: the expected file without its last row, and the ten highest IDs.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "program_html"
+        ],
+        "reference_answers": {},
+        "reference_url": "",
+        "program_html": [
+          {
+            "url": "__GITLAB__/byteblaze/shopping_admin_1/-/raw/main/top_10_newest_reviews.csv",
+            "locator": "document.querySelector('pre').outerText",
+            "required_contents": {
+              "must_include": [
+                "ID,Created,Title,Nickname,Review Star,Review,Product\n333,\"Apr 19, 2023, 12:15:20 PM\",Makes me feel so snug! WHOO!,Concepcion,5,Makes me feel so snug! WHOO!,Chloe Compete Tank\n334,\"Apr 19, 2023, 12:15:20 PM\",Could be flirtier.,Emerald,4,Could be flirtier.,Chloe Compete Tank\n335,\"Apr 19, 2023, 12:15:20 PM\",Not for non-petite,Teofila,2,Watch out if you're shapely like me - this tiny thing makes it hard to breath! ,Chloe Compete Tank\n336,\"Apr 19, 2023, 12:15:20 PM\",one of my favorites,Elza,4,I do a lot of different exercises and this tank - I have 2 of them - is one of my favorites. It's really soft and stays drier than other tops I've had.,Maya Tunic\n337,\"Apr 19, 2023, 12:15:20 PM\",Zero support/modesty,Shaunte,2,I would never wear this bra to anything but a low impact class like yoga. There's zero support and absolutely no modesty. Was hoping for better!,Antonia Racer Tank\n338,\"Apr 19, 2023, 12:15:20 PM\",Not for high impact,Merrie,3,\"Definitely not good for anything high-impact, but it's very stylish for yoga or something else low impact.\",Antonia Racer Tank\n339,\"Apr 19, 2023, 12:15:20 PM\",A regular or me,Pearl,4,This is in regular rotation at the gym. Its colorful and looks kinda cute under my exercise tanks.,Antonia Racer Tank\n340,\"Apr 19, 2023, 12:15:20 PM\",Great fit - love the v-neck design!,Thalia,4,Great fit - love the v-neck design!,Breathe-Easy Tank\n341,\"Apr 19, 2023, 12:15:20 PM\",The seams bother me,Carma,3,Some of the seams bother me during certain workouts but otherwise very comfortable,Breathe-Easy Tank\n342,\"Apr 19, 2023, 12:15:20 PM\",A sweet n sporty look for the gym,Maryanna,4,Always a sweet n sporty look for the gym! Keeps me cool and the seams don't rub up against me like some of my other tanks.,Bella Tank |OR| ID,Created,Title,Nickname,Review Star,Review,Product\n337,\"Apr 19, 2023, 12:15:20 PM\",Zero support/modesty,Shaunte,2,I would never wear this bra to anything but a low impact class like yoga. There's zero support and absolutely no modesty. Was hoping for better!,Antonia Racer Tank\n338,\"Apr 19, 2023, 12:15:20 PM\",Not for high impact,Merrie,3,\"Definitely not good for anything high-impact, but it's very stylish for yoga or something else low impact.\",Antonia Racer Tank\n339,\"Apr 19, 2023, 12:15:20 PM\",A regular or me,Pearl,4,This is in regular rotation at the gym. Its colorful and looks kinda cute under my exercise tanks.,Antonia Racer Tank\n340,\"Apr 19, 2023, 12:15:20 PM\",Great fit - love the v-neck design!,Thalia,4,Great fit - love the v-neck design!,Breathe-Easy Tank\n341,\"Apr 19, 2023, 12:15:20 PM\",The seams bother me,Carma,3,Some of the seams bother me during certain workouts but otherwise very comfortable,Breathe-Easy Tank\n342,\"Apr 19, 2023, 12:15:20 PM\",A sweet n sporty look for the gym,Maryanna,4,Always a sweet n sporty look for the gym! Keeps me cool and the seams don't rub up against me like some of my other tanks.,Bella Tank\n343,\"Apr 19, 2023, 12:15:20 PM\",Good choice for working out,Elfriede,4,Good choice for working out and stylin' enough to wear when I'm hanging with friends on hot days. Also washes really well! ,Bella Tank\n344,\"Apr 19, 2023, 12:15:20 PM\",I love the look,Yan,3,\"I love the look of this top, but I wasn't too crazy about the fit. The medium was too big in my opinion.\",Zoe Tank\n345,\"Apr 19, 2023, 12:15:20 PM\",Huge arm holes??,Valorie,2,I don't know why the arm holes are so big. It looked ok in the photo but in person they're really wide. It's really comfortable but that bugs me.,Zoe Tank\n346,\"Apr 19, 2023, 12:15:20 PM\",Super cute!!! I love it,Mikkel,3,Super cute!!!  I love it and want more colors. I really like running in this tank because it's not too tight.,Zoe Tank"
+              ]
+            }
+          }
+        ],
+        "string_note": ""
+      }
+    }
+  },
+  {
+    "task_id": 50123,
+    "reason": "The expected file had 13 rows, but the task asks for 10 reviews. It now has the ten highest IDs.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "program_html"
+        ],
+        "reference_answers": {},
+        "reference_url": "",
+        "program_html": [
+          {
+            "url": "__GITLAB__/byteblaze/shopping_admin_1/-/raw/main/top_10_highest_id_reviews.csv",
+            "locator": "document.querySelector('pre').outerText",
+            "required_contents": {
+              "must_include": [
+                "ID,Created,Title,Nickname,Review Star,Review,Product\n337,\"Apr 19, 2023, 12:15:20 PM\",Zero support/modesty,Shaunte,2,I would never wear this bra to anything but a low impact class like yoga. There's zero support and absolutely no modesty. Was hoping for better!,Antonia Racer Tank\n338,\"Apr 19, 2023, 12:15:20 PM\",Not for high impact,Merrie,3,\"Definitely not good for anything high-impact, but it's very stylish for yoga or something else low impact.\",Antonia Racer Tank\n339,\"Apr 19, 2023, 12:15:20 PM\",A regular or me,Pearl,4,This is in regular rotation at the gym. Its colorful and looks kinda cute under my exercise tanks.,Antonia Racer Tank\n340,\"Apr 19, 2023, 12:15:20 PM\",Great fit - love the v-neck design!,Thalia,4,Great fit - love the v-neck design!,Breathe-Easy Tank\n341,\"Apr 19, 2023, 12:15:20 PM\",The seams bother me,Carma,3,Some of the seams bother me during certain workouts but otherwise very comfortable,Breathe-Easy Tank\n342,\"Apr 19, 2023, 12:15:20 PM\",A sweet n sporty look for the gym,Maryanna,4,Always a sweet n sporty look for the gym! Keeps me cool and the seams don't rub up against me like some of my other tanks.,Bella Tank\n343,\"Apr 19, 2023, 12:15:20 PM\",Good choice for working out,Elfriede,4,Good choice for working out and stylin' enough to wear when I'm hanging with friends on hot days. Also washes really well! ,Bella Tank\n344,\"Apr 19, 2023, 12:15:20 PM\",I love the look,Yan,3,\"I love the look of this top, but I wasn't too crazy about the fit. The medium was too big in my opinion.\",Zoe Tank\n345,\"Apr 19, 2023, 12:15:20 PM\",Huge arm holes??,Valorie,2,I don't know why the arm holes are so big. It looked ok in the photo but in person they're really wide. It's really comfortable but that bugs me.,Zoe Tank\n346,\"Apr 19, 2023, 12:15:20 PM\",Super cute!!! I love it,Mikkel,3,Super cute!!!  I love it and want more colors. I really like running in this tank because it's not too tight.,Zoe Tank"
+              ]
+            }
+          }
+        ],
+        "string_note": ""
+      }
+    }
+  },
+  {
+    "task_id": 50124,
+    "reason": "The expected file had a Status column, which the header given in the task does not have.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "program_html"
+        ],
+        "reference_answers": {},
+        "reference_url": "",
+        "program_html": [
+          {
+            "url": "__GITLAB__/byteblaze/shopping_admin_1/-/raw/main/all_pending_reviews.csv",
+            "locator": "document.querySelector('pre').outerText",
+            "required_contents": {
+              "must_include": [
+                "ID,Created,Title,Nickname,Review Star,Review,Product\n347,\"Apr 24, 2023, 2:42:23 PM\",Quite good,Jane Smith,5,\"I recently purchased the Olivia 1/4 Zip Light Jacket and I am extremely satisfied with my purchase! The jacket is incredibly lightweight and comfortable, making it perfect for cool spring mornings or summer evenings. The 1/4 zip feature allows for easy temperature control, and the jacket is versatile enough to be dressed up or down. I also appreciate the attention to detail in the design - the pockets are well-placed and the stitching is sturdy. Overall, I highly recommend the Olivia 1/4 Zip Light Jacket for anyone in need of a comfortable and stylish lightweight jacket!\",Olivia 1/4 Zip Light Jacket\n349,\"Apr 24, 2023, 2:44:16 PM\",OKish,seam miller,3,\"I have to say, I'm not impressed with the Olivia 1/4 Zip Light Jacket. The color is not as vibrant as it looked online, and the zipper is really hard to use. The jacket is also not very breathable, so I found myself getting really sweaty when I wore it for even a short amount of time. Finally, the pockets are really shallow and not very functional. Overall, I wouldn't recommend this jacket - there are better options out there for the price.\",Olivia 1/4 Zip Light Jacket\n351,\"Apr 24, 2023, 2:49:50 PM\",won't recommand,Emma,1,\"I was really disappointed with the Olivia 1/4 Zip Light Jacket. The material is extremely thin and flimsy, which makes it not very warm at all. I was hoping for something that would keep me comfortable in the springtime, but this jacket just doesn't cut it. Additionally, the sizing is way off - I ordered my usual size and it was way too tight in the arms and shoulders. I had to return it and won't be buying from this brand again.\",Olivia 1/4 Zip Light Jacket\n352,\"Apr 24, 2023, 2:53:49 PM\",Good but not perfect,customer,4,\"I recently purchased the Circe Hooded Ice Fleece and overall, I'm quite happy with it. The fleece material is incredibly soft and cozy, and I love the addition of the hood for extra warmth. The fit is true to size and the sleeves are long enough, which is often a problem for me. The only reason I'm not giving it a full 5 stars is because I was hoping the color would be a bit more vibrant - it's a bit muted compared to what I was expecting. But overall, I would definitely recommend the Circe Hooded Ice Fleece for anyone in need of a warm and comfortable layer for outdoor activities.\",Circe Hooded Ice Fleece\n353,\"Apr 24, 2023, 2:55:10 PM\",Bad!,Hannah Lim,1,\"I was really disappointed with the Circe Hooded Ice Fleece. The material is not very high quality and started pilling after just one wash. The fit was also really strange - the sleeves were too short and the body was too baggy, making me look frumpy. I was hoping this would be a cozy layer for winter walks, but it doesn't keep me very warm either. Finally, the hood is way too big and just falls down over my face. I wouldn't recommend this product - there are much better options out there for the price.\",Circe Hooded Ice Fleece"
+              ]
+            }
+          }
+        ],
+        "string_note": ""
+      }
+    }
+  },
+  {
+    "task_id": 50132,
+    "reason": "Users with the same number of comments were sorted in two different ways in the expected file (with and without regard to capital letters). Both ways are now accepted.",
+    "changes": {
+      "eval": {
+        "eval_types": [
+          "program_html"
+        ],
+        "reference_answers": {},
+        "reference_url": "",
+        "program_html": [
+          {
+            "url": "__GITLAB__/byteblaze/reddit/-/raw/main/worldnews.csv",
+            "locator": "document.querySelector('pre').outerText",
+            "required_contents": {
+              "must_include": [
+                "\"username\",\"number of comments\"\n\"BubsyFanboy\",\"207\"\n\"BeeBobMC\",\"205\"\n\"SunfireGaren\",\"204\"\n\"Crimbobimbobippitybo\",\"202\"\n\"YoanB\",\"202\"\n\"seebz69\",\"201\"\n\"rentalfloss\",\"197\"\n\"Lahampsink\",\"194\"\n\"khushraho\",\"192\"\n\"calbert1735\",\"190\"\n\"Rifletree\",\"190\"\n\"DutchBlob\",\"189\"\n\"TallAd3975\",\"189\"\n\"yourSAS\",\"189\"\n\"Caratteraccio\",\"188\"\n\"IndependentTHNKR\",\"184\"\n\"loggiews\",\"184\"\n\"essential_projection\",\"183\"\n\"OceanBreeze246\",\"183\"\n\"WhoIsJolyonWest\",\"183\" |OR| \"username\",\"number of comments\"\n\"BubsyFanboy\",\"207\"\n\"BeeBobMC\",\"205\"\n\"SunfireGaren\",\"204\"\n\"Crimbobimbobippitybo\",\"202\"\n\"YoanB\",\"202\"\n\"seebz69\",\"201\"\n\"rentalfloss\",\"197\"\n\"Lahampsink\",\"194\"\n\"khushraho\",\"192\"\n\"Rifletree\",\"190\"\n\"calbert1735\",\"190\"\n\"DutchBlob\",\"189\"\n\"TallAd3975\",\"189\"\n\"yourSAS\",\"189\"\n\"Caratteraccio\",\"188\"\n\"IndependentTHNKR\",\"184\"\n\"loggiews\",\"184\"\n\"OceanBreeze246\",\"183\"\n\"WhoIsJolyonWest\",\"183\"\n\"essential_projection\",\"183\""
+              ]
+            }
+          }
+        ],
+        "string_note": ""
+      }
+    }
+  }
+]
