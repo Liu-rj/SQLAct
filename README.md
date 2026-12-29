@@ -213,6 +213,9 @@ results folder. `--sites shopping gitlab` runs only these websites, `--run-dir D
 all other options are passed on to `run.py`. For a quick test, `--limit 1 --read-only` runs one task per website and
 changes nothing.
 
+The branch [`experiments`](https://github.com/Liu-rj/SQLAct/tree/experiments) contains the code to run Claude Code, Codex and
+OpenAI's computer tool on the same tasks, and per-task results from our paper.
+
 ### Reset the websites
 
 Many tasks change the websites, and `run.py`, `run_webarena.py` and `run_webchorearena.py` do not reset them. Reset a
