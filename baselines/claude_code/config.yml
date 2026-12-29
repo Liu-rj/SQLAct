@@ -1,0 +1,3 @@
+# Claude Code. The experiments used claude-opus-5-5 and claude-sonnet-5-5, each at high and low effort.
+model: claude-opus-5-5
+effort: low

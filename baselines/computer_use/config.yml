@@ -1,0 +1,19 @@
+# OpenAI's computer tool. The experiments used gpt-6.1-sol and gpt-6-luna, each at high and low effort.
+model: gpt-6.1-sol
+effort: low
+max_output_tokens: 65536
+# OpenAI recommends 1440 x 900 or 1600 x 900. The screenshots have this size, so the model's coordinates are page pixels.
+viewport: {width: 1440, height: 900}
+computer:
+  # Stops an endless loop. The task's time limit is the real budget. Every screenshot stays in the conversation (about
+  # 1,700 tokens each), and 120 calls stay below the 272,000 input tokens from which OpenAI's prices double.
+  max_model_calls: 120
+  settle_ms: 500              # the pause between the actions and the screenshot
+  request_timeout_sec: 120    # a request without an answer after this time is sent again
+  request_retries: 5
+  # OpenAI's sample code stops for a human when the API attaches a safety check to an action. Nobody watches these runs,
+  # which act on copies of websites: the checks are acknowledged and recorded.
+  acknowledge_safety_checks: true
+  accept_dialogs: true        # a screenshot never shows the page's dialogs (alert, confirm, prompt)
+  select_shim: true           # draw drop-down lists in the page, where a screenshot shows them (page_shim.js)
+  save_screenshots: false     # keep every screenshot in the results

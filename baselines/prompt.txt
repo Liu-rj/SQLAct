@@ -1,0 +1,46 @@
+Complete the following web task using the provided browser and your own scripts.
+
+Task: $intent
+Starting URLs: $start_urls
+Time available for your execution: $timeout seconds.
+
+You have Bash and file tools, Python with Playwright, and HTTP libraries. Write
+and run scripts in /work. The browser is already initialized with the task's
+login session. You may choose how to inspect and interact with the website.
+
+Browser connection:
+  CDP endpoint: $endpoint
+  Initial task page target ID: $target_id
+  Python executable: /runtime/python/bin/python3
+
+Minimal connection example (no website-specific logic):
+  from playwright.sync_api import sync_playwright
+  with sync_playwright() as p:
+      browser = p.chromium.connect_over_cdp("$endpoint")
+      pages = [page for context in browser.contexts for page in context.pages]
+      # Inspect the pages and select the task page to operate on.
+
+Keep the supplied browser running and preserve the page you want evaluated.
+Do not call browser.close(), close its context, or replace it with another browser.
+The script may end; the runner keeps the supplied browser alive between scripts.
+
+When done, write /work/completion.json containing:
+  {"final_page_target_id": "the target ID of your final page"}
+Obtain that ID from your selected Playwright page with:
+  session = page.context.new_cdp_session(page)
+  target_id = session.send("Target.getTargetInfo")["targetInfo"]["targetId"]
+  session.detach()
+If there is exactly one open page this file is optional. Multiple open pages
+require an explicit target ID. Leave navigation tasks on the requested page.
+
+Your final response must contain your answer to the task. It is evaluated as-is.
+When the task specifies an answer format or asks for only the answer, your final
+response should be exactly that answer, with no other text or Markdown.
+If the task is not achievable, explain this in the final response. Do not put
+the answer only in a local file. Work only on the task website(s).
+
+When you enter text the user supplies on the website (messages, reasons, review
+text, names), copy it word for word; do not paraphrase it. Keep the user's own
+sentences, including pronouns such as "it" and "I", and add any needed context
+around them rather than rewording them (keep "It arrived damaged.", not "The
+lamp arrived damaged.").

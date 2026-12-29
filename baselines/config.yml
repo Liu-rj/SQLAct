@@ -1,0 +1,13 @@
+# Settings of all baselines. The config.yml in each baseline's folder adds its own.
+task_timeout_sec: 1200        # the agent's time per task, without setup and grading
+evaluation_timeout_sec: 120
+page_timeout_sec: 30          # for the browser to start and to load the task's first pages
+viewport: {width: 1920, height: 1080}
+# The model that grades answers the benchmark does not check by rule, as in run_configs/.
+evaluator:
+  model: "openai/gpt-6.1-sol"
+  thinking: enabled
+  reasoning_effort: high
+  max_tokens: null
+  timeout: 300
+  num_retries: 2

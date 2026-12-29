@@ -1,0 +1,58 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Test shop</title>
+<style>
+  body { font-family: sans-serif; margin: 0; }
+  header { background: #eee; padding: 16px 24px; }
+  main { padding: 24px; }
+  .row { margin: 18px 0; font-size: 18px; }
+  input, select, button { font-size: 18px; padding: 4px 8px; }
+  #pad { width: 300px; height: 60px; background: #dde; display: inline-block; line-height: 60px; text-align: center; }
+  #spacer { height: 1500px; }
+</style></head>
+<body>
+<header><h1>Test shop</h1></header>
+<main>
+  <form class="row" action="results.html" method="get">
+    <input id="q" name="q" placeholder="Search products">
+    <button id="go" type="submit">Search</button>
+  </form>
+  <div class="row">
+    <label>Sort by
+      <select id="sort">
+        <option value="position">Position</option>
+        <option value="name">Product Name</option>
+        <option value="price">Price</option>
+        <optgroup label="Other">
+          <option value="relevance">Relevance</option>
+          <option value="hidden" disabled>Unavailable</option>
+        </optgroup>
+      </select>
+    </label>
+    <span id="sorted">sorted by: position</span>
+  </div>
+  <div class="row">
+    <button id="delete" type="button">Delete item</button>
+    <span id="deleted">item present</span>
+  </div>
+  <div class="row"><a id="newtab" href="page2.html" target="_blank">Open the order page in a new tab</a></div>
+  <div class="row"><span id="pad">double-click or drag here</span> <span id="padlog">pad: idle</span></div>
+  <div id="spacer"></div>
+  <div class="row" id="footer">Footer code: 9917</div>
+</main>
+<script>
+  document.getElementById('sort').addEventListener('change', (e) => {
+    document.getElementById('sorted').textContent = 'sorted by: ' + e.target.value;
+  });
+  document.getElementById('delete').addEventListener('click', () => {
+    if (confirm('Delete this item for good?')) document.getElementById('deleted').textContent = 'item deleted';
+  });
+  const pad = document.getElementById('pad'), padlog = document.getElementById('padlog');
+  let down = null;
+  pad.addEventListener('dblclick', (e) => { padlog.textContent = 'pad: double-clicked' + (e.shiftKey ? ' with shift' : ''); });
+  pad.addEventListener('mousedown', (e) => { down = [e.clientX, e.clientY]; });
+  document.addEventListener('mouseup', (e) => {
+    if (down && Math.abs(e.clientX - down[0]) > 20) padlog.textContent = 'pad: dragged ' + (e.clientX - down[0]) + ' px';
+    down = null;
+  });
+</script>
+</body></html>

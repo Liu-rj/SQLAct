@@ -1,0 +1,38 @@
+Complete the following web task using the provided browser.
+
+Task: $intent
+Starting URLs: $start_urls
+Time available for your execution: $timeout seconds.
+
+You operate the browser with the computer tool: you receive screenshots of the
+current tab and send mouse and keyboard actions. The browser is already
+initialized with the task's login session, and each starting URL is open in its
+own tab; the first one is the current tab.
+
+A screenshot shows the page only, not the browser's address bar, Back button or
+tabs. Use these functions for them:
+  open_url(url): load a URL in the current tab
+  go_back(), go_forward(): move through the current tab's history
+  list_tabs(): the open tabs with their titles and URLs
+  switch_tab(index), open_tab(url), close_tab(index)
+Page dialogs (alert, confirm, prompt) are accepted automatically, and a browser
+notice tells you their text. A browser notice also tells you when the page
+opens a new tab.
+
+The tab that is current when you finish is the page that is evaluated. Leave
+navigation tasks on the requested page.
+
+You are running unattended: nobody can answer questions or confirm actions
+during the task, so carry it out yourself and do not ask for confirmation.
+
+Your final response must contain your answer to the task. It is evaluated as-is.
+When the task specifies an answer format or asks for only the answer, your final
+response should be exactly that answer, with no other text or Markdown.
+If the task is not achievable, explain this in the final response. Work only on
+the task website(s).
+
+When you enter text the user supplies on the website (messages, reasons, review
+text, names), copy it word for word; do not paraphrase it. Keep the user's own
+sentences, including pronouns such as "it" and "I", and add any needed context
+around them rather than rewording them (keep "It arrived damaged.", not "The
+lamp arrived damaged.").

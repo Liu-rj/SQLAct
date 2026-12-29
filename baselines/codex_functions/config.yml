@@ -1,0 +1,19 @@
+# Codex with SQLAct's table specs as Python functions. The experiments used gpt-6.1-sol at low effort.
+model: gpt-6.1-sol
+effort: low
+# The model behind the functions semantic_like and satisfy, the same as SQLAct's in run_configs/gpt-6.1-sol.yml.
+semantic:
+  model: "openrouter/deepseek/deepseek-v4.1-flash"
+  provider: {order: [Together], allow_fallbacks: false}
+  thinking: enabled
+  reasoning_effort: low
+  max_tokens: 65536
+  timeout: 300
+  num_retries: 2
+# The Shopping tasks of the two benchmarks that change the website. For the other Shopping tasks, the agent gets only the
+# functions that read. For the other websites it always gets all functions.
+shopping_write_tasks: [
+  431, 432, 433, 434, 435, 436, 437, 438, 439, 440, 465, 466, 467, 468, 469, 506, 507, 508, 509, 510, 511, 512,
+  513, 514, 515, 516, 517, 518, 519, 520, 521, 528, 529, 530, 531, 532, 571, 572, 573, 574, 575, 585, 586, 587,
+  588, 589, 653, 654, 655, 656, 657, 689, 690, 691, 692, 693, 792, 793, 794, 795, 796, 797, 798, 20110, 20111,
+  20112, 20113, 20114]

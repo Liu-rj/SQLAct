@@ -64,6 +64,7 @@ uv run python run.py --config run_configs/gpt-6-luna.yml --site-config site_conf
 ├── run.py                     # Answers a question, or runs and grades tasks, on one website
 ├── run_webarena.py            # Runs all WebArena tasks
 ├── run_webchorearena.py       # Runs all WebChoreArena tasks
+├── run_baseline.py            # Runs a baseline
 ├── run_configs/               # Settings of a run, one file per model
 ├── site_configs/              # Name, address, table spec and login of each website
 ├── table_specs/               # Table specs, one file per website
@@ -84,6 +85,8 @@ uv run python run.py --config run_configs/gpt-6-luna.yml --site-config site_conf
 ├── runner_utils/              # Helpers of the run scripts, and the sandbox for Claude Code
 ├── spec_build/                # Builds the table spec of a website
 ├── spec_refine/               # Refines a table spec on a stream of tasks
+├── baselines/                 # Claude Code, Codex, Codex with functions, and OpenAI's computer tool
+├── experimental_results/      # The paper's results, one line per task
 └── tests/
 ```
 
@@ -282,6 +285,13 @@ To use SQLAct on another website:
    [site_configs/quotes.yml](site_configs/quotes.yml).
 2. Build its table spec with `spec_build`, or write one by hand.
 3. Name the spec as `table_spec` in the site config, and ask questions with `run.py --question`.
+
+## Baselines and experimental results
+
+`run_baseline.py` runs Claude Code, Codex and OpenAI's computer tool on the same tasks, with the same graders.
+[baselines/README.md](baselines/README.md) explains how.
+
+[experimental_results/](experimental_results/README.md) holds the paper's results for every method and task.
 
 ## License
 

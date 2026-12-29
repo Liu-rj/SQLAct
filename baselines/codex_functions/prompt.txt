@@ -1,0 +1,9 @@
+You can import the website functions below from /work. See SITE_API.md or
+help(function) for arguments, returned fields and limitations. They use the
+current login and return ordinary Python dictionaries and lists. A function
+marked "pages" yields one page at a time with page["items"] and a landing URL
+in page["url"]. Search can be approximate. You may combine the functions with
+your usual tools. Reads leave the browser where it was. For navigation tasks
+leave the supplied browser on the requested page. Optional model-based checks
+semantic_like(contents, topic) and satisfy(contents, constraint) take a list
+of texts and return one verdict per input.

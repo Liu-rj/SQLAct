@@ -1,0 +1,3 @@
+# Codex. The experiments used gpt-6.1-sol and gpt-6-luna, each at high and low effort.
+model: gpt-6.1-sol
+effort: low

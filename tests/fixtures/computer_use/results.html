@@ -1,0 +1,14 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Search results</title>
+<style>body { font-family: sans-serif; padding: 24px; font-size: 20px; }</style></head>
+<body>
+<h1>Search results</h1>
+<p id="summary"></p>
+<p><a id="home" href="index.html">Back to the shop</a></p>
+<script>
+  const q = new URLSearchParams(location.search).get('q') || '';
+  const codes = { lamp: 'LMP-4471', chair: 'CHR-2093' };
+  document.getElementById('summary').textContent =
+    'You searched for: ' + q + '. Best match item number: ' + (codes[q.toLowerCase()] || 'none');
+</script>
+</body></html>
